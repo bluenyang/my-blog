@@ -20,7 +20,8 @@
 </script>
 
 <template>
-  <div class="relative z-0 flex h-screen w-full items-center justify-center">
+  <!-- slow-zoom이 이미지를 scale(1.12)로 키우므로 클리핑하지 않으면 사이드바와 아래 섹션을 덮는다 -->
+  <div class="relative z-0 flex h-screen w-full items-center justify-center overflow-hidden">
     <div class="relative z-30 flex h-full flex-col items-center justify-center px-4 text-center">
       <strong class="animate-slide-up mb-8 text-5xl font-bold text-gray-800 dark:text-gray-200">
         {{ "BlueNyang's Dev-log" }}
