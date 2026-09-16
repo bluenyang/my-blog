@@ -180,6 +180,11 @@ export default defineNuxtConfig({
       '/api/sidebar',
       '/rss.xml',
       '/search',
+      // 태그 목록은 상위 20개만 보여주는 thin content라 색인 대상에서 뺀다
+      '/tags',
+      '/tags/**',
+      '/series/**',
+      '/categories/**',
     ],
   },
 

@@ -22,6 +22,7 @@ export function sitemapMapper(raw: RawSitemapItems): SitemapItems {
     posts: raw.posts.map((post) => ({
       postIdx: post.post_idx,
       slug: post.slug,
+      updatedAt: post.updated_at,
     })),
     categories: withPosts(raw.categories),
     tags: withPosts(raw.tags),

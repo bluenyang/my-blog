@@ -1,45 +1,44 @@
+import type { SitemapUrlInput } from '#sitemap/types';
 import { sitemapMapper } from '~~/server/features/mapper';
-import type { RawSitemapItems, SitemapPost, SitemapUrlEntry } from '~~/server/types/sitemap';
+import type { RawSitemapItems, SitemapPost } from '~~/server/types/sitemap';
 
-function toEntry(path: string): SitemapUrlEntry {
-  const normalized = path.startsWith('/') ? path.slice(1) : path;
-  return { loc: normalized, _path: normalized };
-}
-
-function postToEntry(post: SitemapPost): SitemapUrlEntry {
-  return toEntry(`/posts/${post.postIdx}-${post.slug}`);
-}
-
-export default defineCachedEventHandler(
-  async (): Promise<SitemapUrlEntry[]> => {
+const getSitemapItems = defineCachedFunction(
+  async () => {
     const directus = useDirectus();
     const { sitemap, buildQuery } = useQuery();
-
-    try {
-      const resp = await directus.query<RawSitemapItems>(buildQuery(sitemap));
-
-      const sitemapItems = sitemapMapper(resp);
-
-      const postUrls = sitemapItems.posts.map(postToEntry);
-      const categoryUrls = sitemapItems.categories.map((item) =>
-        toEntry(`/categories/${item.slug}`),
-      );
-      const tagUrls = sitemapItems.tags.map((item) => toEntry(`/tags/${item.slug}`));
-      const seriesUrls = sitemapItems.series.map((item) => toEntry(`/series/${item.slug}`));
-
-      // 목록 인덱스 라우트도 사이트맵에 포함한다 (홈은 @nuxtjs/sitemap이 자동 추가)
-      const indexUrls = ['/posts', '/tags', '/series', '/license'].map(toEntry);
-
-      return [...indexUrls, ...postUrls, ...categoryUrls, ...tagUrls, ...seriesUrls];
-    } catch (error) {
-      console.error('Failed to fetch sitemap URLs:', error);
-      return [];
-    }
+    const resp = await directus.query<RawSitemapItems>(buildQuery(sitemap));
+    return sitemapMapper(resp);
   },
   {
-    name: 'sitemap-urls',
+    name: 'sitemap-items',
     maxAge: 3600,
     swr: true,
-    getKey: () => 'sitemap-urls',
+    getKey: () => 'all',
   },
 );
+
+function postToEntry(post: SitemapPost): SitemapUrlInput {
+  return {
+    loc: `/posts/${post.postIdx}-${post.slug}`,
+    lastmod: post.updatedAt ?? undefined,
+  };
+}
+
+export default defineSitemapEventHandler(async () => {
+  // 실패 시 throw → defineCachedFunction은 예외를 캐싱하지 않음
+  const { posts } = await getSitemapItems();
+
+  const latest = posts
+    .map((post) => post.updatedAt)
+    .filter((value): value is string => Boolean(value))
+    .sort()
+    .at(-1);
+
+  // 태그·시리즈·카테고리 상세는 noindex라 목록에서 제외한다
+  return [
+    { loc: '/posts', lastmod: latest },
+    { loc: '/series', lastmod: latest },
+    { loc: '/license' },
+    ...posts.map(postToEntry),
+  ] satisfies SitemapUrlInput[];
+});

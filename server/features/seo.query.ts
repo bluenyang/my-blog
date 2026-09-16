@@ -10,6 +10,7 @@ export const sitemapQuery = (blogSlug: string) => {
   ) {
     post_idx
     slug
+    updated_at
   }
   categories(
     filter: {

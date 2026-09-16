@@ -49,6 +49,8 @@
     ogType: 'website',
     ogLocale: 'ko_KR',
     ogSiteName: siteName,
+    // 상위 20개 태그 이름만 나열하는 페이지라 색인하지 않는다
+    robots: 'noindex, follow',
   });
 </script>
 
