@@ -37,6 +37,12 @@ package BlogContent {
     attribute description : String;
     attribute publicUrl : String;
     attribute summaryEnabled : Boolean;
+    attribute nextPostNumber : Positive {
+      doc /* 글을 완전히 지워도 줄지 않아 번호가 다시 쓰이지 않는다. */
+    }
+    attribute restoreDays : Positive default = 30 {
+      doc /* 지운 글을 되살릴 수 있는 날수. 바꿔도 이미 지운 글의 restoreUntil은 그대로다. */
+    }
   }
 
   // 블로그 하나에 속하는 모든 것. 서로 참조할 때도 같은 블로그여야 한다 (sameBlog, ===는 같은 개체인지 본다)
@@ -93,11 +99,17 @@ package BlogContent {
     attribute slug : Slug;
     attribute title : String;
     attribute status : PostStatus;
+    attribute statusBeforeDelete : PostStatus [0..1] {
+      doc /* 지운 동안에만 있다. 되살리면 이 상태로 돌아간다. */
+    }
+    attribute restoreUntil : Timestamp [0..1] {
+      doc /* 지울 때 restoreDays로 한 번 정한다. 되살리기와 완전히 지우기가 모두 이 시각만 본다. */
+    }
     attribute contentMd : Markdown;
     attribute summary : String [0..1];
     attribute summarySource : SummarySource [0..1];
     attribute publishedAt : Timestamp [0..1] {
-      doc /* 처음 발행한 때. 지운 뒤에도 남아 410과 404를 가른다. */
+      doc /* 처음 발행한 때. 초안으로 되돌리거나 지워도 남고, 다시 발행해도 바뀌지 않는다. */
     }
     attribute updatedAt : Timestamp;
 
@@ -117,6 +129,12 @@ package BlogContent {
       tags->forAll {in x : Tag; x.blog === blog} and
       cover->forAll {in x : Media; x.blog === blog}
     }
+  }
+
+  // 되살릴 기간이 지난 글의 흔적. 본문과 이력은 지워지고, 옛 URL에 410으로 답하는 데 필요한 것만 남는다
+  item def PostTombstone :> BlogOwned {
+    attribute number : Positive;
+    attribute purgedAt : Timestamp;
   }
 
   // 저장할 때 contentMd에서 만든다. 요청할 때는 읽기만 한다
@@ -160,7 +178,10 @@ package BlogContent {
   enum def ContentEvent {
     enum postPublished;
     enum postUpdated;
+    enum postUnpublished;
     enum postDeleted;
+    enum postRestored;
+    enum postPurged;
     enum mediaUploaded;
     enum siteChanged;
   }
@@ -171,6 +192,7 @@ package BlogContent {
     enum cachePurge;
     enum indexNowPing;
     enum webhookDeliver;
+    enum postPurge;
   }
   item def OutboxEvent :> BlogOwned {
     attribute trigger : ContentEvent;

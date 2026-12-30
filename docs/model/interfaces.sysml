@@ -118,10 +118,31 @@ package BlogInterfaces {
   item def AccessToken {
     attribute subjectId : String;
   }
+  enum def PostCommand {
+    enum save;
+    enum publish;
+    enum unpublish;
+    enum delete;
+    enum restore;
+  }
+  item def PostInput {
+    doc /* 편집기가 보내는 것만. 번호, 상태, 렌더링 결과는 blogd가 정한다. */
+    attribute title : String;
+    attribute slug : Slug [0..1];
+    attribute contentMd : Markdown;
+    attribute summary : String [0..1];
+    attribute categorySlug : Slug;
+    attribute seriesSlug : Slug [0..1];
+    attribute seriesPosition : Positive [0..1];
+    attribute tagSlugs : Slug [0..*];
+    attribute coverId : String [0..1];
+  }
   item def AdminRequest {
     attribute blogSlug : Slug;
     ref item token : AccessToken [1];
-    ref item draft : Post [0..1];
+    attribute command : PostCommand [0..1];
+    attribute postNumber : Positive [0..1];
+    item input : PostInput [0..1];
   }
   item def AdminResponse {
     attribute accepted : Boolean;
