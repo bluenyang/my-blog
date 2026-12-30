@@ -63,13 +63,13 @@ intent 작성 ─▶ [승인] ─▶ spec(plan 단위) 작성 ─▶ [승인] �
 
 구현은 서브에이전트에 나눠 맡긴다. GPT와 Claude를 섞어 쓰되, 아래 역할은 정해진 쪽이 맡는다.
 
-| 역할 | 맡는 쪽 | 방법 |
-| --- | --- | --- |
-| 구현 | Claude 서브에이전트, GPT(codex) | plan의 작업 단위로 나눠 맡긴다. 같은 파일을 두 에이전트가 동시에 고치지 않게 나눈다 |
-| 단위, 통합 테스트 | Claude 계열 | 모델은 난이도에 따라 고른다 |
-| 코드 리뷰 1차 | GPT-6.3 Astra | `script/review.sh gpt-6.3-astra <base>` |
-| 코드 리뷰 2차 | GPT-6.2 Sol | 1차 지적을 반영한 뒤 `script/review.sh gpt-6.2-sol <base>` |
-| 테스트 시나리오, 기능 테스트 | Gemini (`agy`) | `script/scenario.sh <scenario-file>` |
+| 역할                         | 맡는 쪽                         | 방법                                                                                |
+| ---------------------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| 구현                         | Claude 서브에이전트, GPT(codex) | plan의 작업 단위로 나눠 맡긴다. 같은 파일을 두 에이전트가 동시에 고치지 않게 나눈다 |
+| 단위, 통합 테스트            | Claude 계열                     | 모델은 난이도에 따라 고른다                                                         |
+| 코드 리뷰 1차                | GPT-6.3 Astra                   | `script/review.sh gpt-6.3-astra <base>`                                             |
+| 코드 리뷰 2차                | GPT-6.2 Sol                     | 1차 지적을 반영한 뒤 `script/review.sh gpt-6.2-sol <base>`                          |
+| 테스트 시나리오, 기능 테스트 | Gemini (`agy`)                  | `script/scenario.sh <scenario-file>`                                                |
 
 - 리뷰와 시나리오 테스트는 headless로 호출한다(`codex exec`, `agy -p`). 결과 파일은 `.loctx/`에만 쓴다.
 - 리뷰 지적은 반영하거나, 반영하지 않는 이유를 PR 본문에 적는다. 조용히 무시하지 않는다.
@@ -191,11 +191,11 @@ bash test/script/run.sh                                         # script/ 테스
 
 `pnpm install`이 lefthook을 설치한다(`lefthook.yml`).
 
-| 훅 | 하는 일 |
-| --- | --- |
+| 훅         | 하는 일                                                 |
+| ---------- | ------------------------------------------------------- |
 | pre-commit | 스테이징된 파일만: oxlint, oxfmt, golangci-lint fmt/run |
-| commit-msg | Conventional Commits 형식 검사 |
-| pre-push | trufflehog 비밀값 검사, Go 단위 테스트(`-short`) |
+| commit-msg | Conventional Commits 형식 검사                          |
+| pre-push   | trufflehog 비밀값 검사, Go 단위 테스트(`-short`)        |
 
 - **e2e와 시나리오 테스트는 pre-commit에 절대 걸지 않는다.** 느린 검사는 pre-push나 CI로 보낸다.
 - 훅을 `--no-verify`로 건너뛰지 않는다. 훅이 틀렸으면 훅을 고친다.
