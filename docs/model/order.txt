@@ -3,3 +3,4 @@
 requirements.sysml
 content.sysml
 interfaces.sysml
+blog-system.sysml
