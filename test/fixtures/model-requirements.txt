@@ -1,0 +1,21 @@
+# 요구사항과 그것을 맡는 요소 (docs/model/satisfaction.sysml). 바꾸려면 AGENTS.md 5절과 함께 본다
+ApiContract::StableReadContract blogPlatform.blogd.publicApi
+ApiContract::PublicReadOnly blogPlatform.blogd.publicApi
+ApiContract::PublicReadOnly blogPlatform.web
+ApiContract::BearerAdminAuth blogPlatform.blogd.managementApi
+Tenancy::TenantIsolation blogPlatform.blogd
+ReadPath::RenderOnWrite blogPlatform.blogd.managementApi
+ReadPath::RenderOnWrite blogPlatform.blogd.importer
+ReadPath::RenderOnWrite blogPlatform.blogd.worker
+ReadPath::NoExternalCallsOnRead blogPlatform.blogd.publicApi
+ReadPath::BoundedReadQueries blogPlatform.blogd.publicApi
+WritePath::AtomicOutbox blogPlatform.blogd.managementApi
+WritePath::AtomicOutbox blogPlatform.blogd.importer
+WritePath::AtomicOutbox blogPlatform.blogd.worker
+WritePath::IdempotentJobs blogPlatform.blogd.worker
+Content::DesignNeutralHtml blogPlatform.blogd.renderer
+Seo::HtmlFirst blogPlatform.web
+Seo::StablePostUrl blogPlatform.blogd.publicApi
+Seo::StablePostUrl blogPlatform.web
+Seo::IndexingPolicy blogPlatform.web
+Seo::IndexingPolicy stagingPlatform.gateway
