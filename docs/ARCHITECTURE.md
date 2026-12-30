@@ -1,7 +1,7 @@
 # 아키텍처
 
 BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰는 콘텐츠 API 서버 `blogd`, 그리고 BlueNyang 블로그의 프런트엔드 `web`.
-결정의 경위는 [decisions.md](decisions.md), 진행 순서는 [roadmap.md](roadmap.md)에 있다.
+결정의 경위는 [DECISIONS.md](DECISIONS.md), 진행 순서는 [ROADMAP.md](../ROADMAP.md)에 있다.
 
 ---
 
@@ -41,7 +41,7 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 | `/healthz`, `/readyz` | 없음 | 오케스트레이터 |
 
 - 호스트는 하나: `blogapi.bluenyang.kr`. 블로그는 경로의 `{blog}`(slug)로 고른다.
-- 읽기 API의 계약은 `api/openapi.yaml`이 원본이다. `/v1`은 깨지 않는다(필드 추가만).
+- 읽기 API의 계약은 `apps/server/api/openapi.yaml`이 원본이다. `/v1`은 깨지 않는다(필드 추가만).
 - 관리 API는 **쿠키가 아니라 Bearer 토큰**을 받는다. dashboard(`dashboard.croffledev.kr`)와 API(`bluenyang.kr`)가 서로 다른 사이트라
   쿠키 세션은 브라우저의 서드파티 쿠키 차단에 걸린다. dashboard가 Dex와 직접 OIDC(Authorization Code + PKCE)를 하고,
   blogd는 Dex의 JWKS로 토큰을 검증한 뒤 `memberships`로 블로그별 권한을 확인한다.
@@ -157,7 +157,7 @@ legacy_ids(entity, id, directus_id)               -- 이전 검증용, 팀 이�
 
 ## 5. 이전
 
-지금은 새 글을 쓰지 않으므로 실시간 동기화 없이 한 번 옮긴다. 순서는 [roadmap.md](roadmap.md).
+지금은 새 글을 쓰지 않으므로 실시간 동기화 없이 한 번 옮긴다. 순서는 [ROADMAP.md](../ROADMAP.md).
 
 - **BlueNyang 블로그**: `blogd import directus --blog bluenyang`으로 글, 분류, 시리즈, 내비게이션을 DB로, 파일을 MinIO로 옮긴다.
   web이 시안대로 완성되면 `blog.bluenyang.kr`을 Netlify에서 홈랩으로 바꾼다. 바꾸기 전에 기존 sitemap의 모든 URL이 새 사이트에서 200인지 확인한다.

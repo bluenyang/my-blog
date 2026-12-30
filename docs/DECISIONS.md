@@ -20,7 +20,7 @@
 | D12 | API 호스트는 `blogapi.bluenyang.kr` 하나, 블로그는 경로로 고른다. 관리 API는 Bearer 토큰 | `api.blog.croffledev.kr` 같은 2단계 서브도메인은 Cloudflare 무료 Universal SSL이 덮지 않는다. `/api` 경로 방식은 공용 API를 한 블로그의 도메인에 묶는다. dashboard와 사이트가 달라 쿠키 세션은 쓰지 않는다 |
 | D13 | 댓글 없음 | |
 | D14 | 배포는 Compose로 시작하고, 홈랩 정비 때 k8s로 옮긴다 | |
-| D15 | JS 패키지 매니저는 pnpm. 저장소는 `rewrite/monorepo` 브랜치에서 비우고 모노레포로 다시 시작한다 | Nuxt, Yarn, Nitro 코드는 새 구조에서 다시 쓸 수 없고, 에이전트용 하네스가 없었다 |
+| D15 | JS 패키지 매니저는 pnpm. 저장소를 비우고 `apps/`, `packages/` 모노레포로 다시 시작한다 | Nuxt, Yarn, Nitro 코드는 새 구조에서 다시 쓸 수 없고, 에이전트용 하네스가 없었다 |
 
 ## 보류
 
