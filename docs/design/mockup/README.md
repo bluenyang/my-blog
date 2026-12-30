@@ -3,12 +3,12 @@
 `bluenyang-blog-compact.html` 한 파일이 새 블로그 UI의 기준 시안이다. 브라우저로 바로 열면 된다.
 폰트(woff2)와 이미지가 base64로 들어 있어 4MB이고, 외부 요청이 없다.
 
-| 항목 | 값 |
-| --- | --- |
-| 받은 날 | 2026-12-30 |
-| sha256 | `9ad88e631bfb023eee855b95f9c53830a3e75f3b348b771357b9800edd92573e` |
-| 디자인 시스템 | `~/ww/design-system/src/bluenyang` (커밋 `430b24d`, 2026-12-30) |
-| 생성 | Hallmark, redesign: restyle, genre: editorial, v2.0.0 |
+| 항목          | 값                                                                 |
+| ------------- | ------------------------------------------------------------------ |
+| 받은 날       | 2026-12-30                                                         |
+| sha256        | `9ad88e631bfb023eee855b95f9c53830a3e75f3b348b771357b9800edd92573e` |
+| 디자인 시스템 | `~/ww/design-system/src/bluenyang` (커밋 `430b24d`, 2026-12-30)    |
+| 생성          | Hallmark, redesign: restyle, genre: editorial, v2.0.0              |
 
 > 시안 속 글, 시리즈, 라이선스는 전부 예시다. 문구 톤(해요체/합니다체)은 참고하되 내용은 옮기지 않는다.
 
@@ -24,17 +24,17 @@
 
 시안 안의 `<template id="template-*">`와 해시 경로로 확인한 화면이다.
 
-| 시안 경로 | 실제 경로(안) | 화면 | 주요 부품 |
-| --- | --- | --- | --- |
-| `#home` | `/` | 타이핑 히어로(여러 언어 Hello World), 최신 글 6개, 시리즈 카드 | Header(blog), List, Card, Badge |
-| `#posts` | `/posts?page=n` | 전체 글 목록 | List, Pagination |
-| `#post/{n}` | `/posts/{n}-{slug}` | 글 상세: 카테고리, 시리즈(n편), 작성자, 날짜, 읽는 시간, CCL, 태그, 목차, 시리즈 묶음, 본문, 이전/다음 글, 작성자 카드 | Prose, CodeBlock, TableOfContents, Table, Avatar |
-| `#series` · `#series/{i}` | `/series` · `/series/{slug}` | 시리즈 목록과 시리즈별 글 | Card, List |
-| `#tags` · `#tag/{name}` | `/tags` · `/tags/{slug}` | 태그 칩과 태그별 글 | Chip |
-| `#category/{name}` | `/categories/{slug}` | 카테고리별 글 | List |
-| `#search/...` | `/search?q=` | Ctrl K 검색 팔레트, 전체 결과 페이지 | Dialog(modal), SearchField |
-| `#license` | `/license` | CC BY 4.0 안내 | Card, Alert |
-| 그 밖 | 404 | 찾을 수 없음 | EmptyState |
+| 시안 경로                 | 실제 경로(안)                | 화면                                                                                                                   | 주요 부품                                        |
+| ------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `#home`                   | `/`                          | 타이핑 히어로(여러 언어 Hello World), 최신 글 6개, 시리즈 카드                                                         | Header(blog), List, Card, Badge                  |
+| `#posts`                  | `/posts?page=n`              | 전체 글 목록                                                                                                           | List, Pagination                                 |
+| `#post/{n}`               | `/posts/{n}-{slug}`          | 글 상세: 카테고리, 시리즈(n편), 작성자, 날짜, 읽는 시간, CCL, 태그, 목차, 시리즈 묶음, 본문, 이전/다음 글, 작성자 카드 | Prose, CodeBlock, TableOfContents, Table, Avatar |
+| `#series` · `#series/{i}` | `/series` · `/series/{slug}` | 시리즈 목록과 시리즈별 글                                                                                              | Card, List                                       |
+| `#tags` · `#tag/{name}`   | `/tags` · `/tags/{slug}`     | 태그 칩과 태그별 글                                                                                                    | Chip                                             |
+| `#category/{name}`        | `/categories/{slug}`         | 카테고리별 글                                                                                                          | List                                             |
+| `#search/...`             | `/search?q=`                 | Ctrl K 검색 팔레트, 전체 결과 페이지                                                                                   | Dialog(modal), SearchField                       |
+| `#license`                | `/license`                   | CC BY 4.0 안내                                                                                                         | Card, Alert                                      |
+| 그 밖                     | 404                          | 찾을 수 없음                                                                                                           | EmptyState                                       |
 
 공통 골격: 왼쪽 Drawer(`bn-drawer--blog`, 288px; 카테고리 트리, 시리즈, 태그, 링크), 떠 있는 Header,
 블로그 Footer(카테고리, 페이지 열), 테마 토글.

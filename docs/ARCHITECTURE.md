@@ -19,12 +19,12 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
                                      PostgreSQL MinIO Dex
 ```
 
-| 구성 요소 | 하는 일 | 하지 않는 일 |
-| --- | --- | --- |
-| **blogd** | 콘텐츠 저장, 저장 시 렌더링, 읽기 API, 관리 API, 작업자(요약, 이미지 변형, purge, IndexNow) | 블로그 페이지를 그리지 않는다. 디자인, 레이아웃, 문구를 모른다 |
-| **web** | BlueNyang 블로그의 레이아웃, 디자인(bluenyang), 라우팅, SEO 태그, sitemap/RSS 출력 | 로그인, 편집. DB 접근 |
-| **croffle-dashboard** | 글 작성과 관리(기존 편집기). 팀 이전 때 blogd의 관리 API에 붙는다 | |
-| **Directus** | 이전 전까지의 원본. 이전이 끝나면 내린다 | |
+| 구성 요소             | 하는 일                                                                                     | 하지 않는 일                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **blogd**             | 콘텐츠 저장, 저장 시 렌더링, 읽기 API, 관리 API, 작업자(요약, 이미지 변형, purge, IndexNow) | 블로그 페이지를 그리지 않는다. 디자인, 레이아웃, 문구를 모른다 |
+| **web**               | BlueNyang 블로그의 레이아웃, 디자인(bluenyang), 라우팅, SEO 태그, sitemap/RSS 출력          | 로그인, 편집. DB 접근                                          |
+| **croffle-dashboard** | 글 작성과 관리(기존 편집기). 팀 이전 때 blogd의 관리 API에 붙는다                           |                                                                |
+| **Directus**          | 이전 전까지의 원본. 이전이 끝나면 내린다                                                    |                                                                |
 
 블로그마다 디자인과 레이아웃이 완전히 다를 수 있으므로, 화면은 블로그마다 독립된 web이 맡고 blogd는 콘텐츠만 다룬다.
 
@@ -34,11 +34,11 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 
 ### 2.1 API
 
-| 경로 | 인증 | 쓰는 쪽 |
-| --- | --- | --- |
-| `GET /v1/blogs/{blog}/...` | 없음 (rate limit) | 각 블로그의 web |
+| 경로                         | 인증                             | 쓰는 쪽           |
+| ---------------------------- | -------------------------------- | ----------------- |
+| `GET /v1/blogs/{blog}/...`   | 없음 (rate limit)                | 각 블로그의 web   |
 | `/admin/v1/blogs/{blog}/...` | Dex가 발급한 액세스 토큰(Bearer) | croffle-dashboard |
-| `/healthz`, `/readyz` | 없음 | 오케스트레이터 |
+| `/healthz`, `/readyz`        | 없음                             | 오케스트레이터    |
 
 - 호스트는 하나: `blogapi.bluenyang.kr`. 블로그는 경로의 `{blog}`(slug)로 고른다.
 - 읽기 API의 계약은 `apps/server/api/openapi.yaml`이 원본이다. `/v1`은 깨지 않는다(필드 추가만).
@@ -135,14 +135,14 @@ legacy_ids(entity, id, directus_id)               -- 이전 검증용, 팀 이�
 
 공개 페이지의 첫 응답 HTML에 본문, 메타, JSON-LD가 다 있어야 한다. Naver와 AI 수집기는 대부분 JS를 실행하지 않는다.
 
-| 출력 | |
-| --- | --- |
-| HTML | 본문, canonical, OG, `<time datetime>`, `rel=prev/next` |
-| JSON-LD | `Blog`, `BlogPosting`, `BreadcrumbList`, `Person` |
-| `/sitemap.xml` | `lastmod` = 수정일. noindex 페이지 제외 |
-| `/rss.xml`, `/feed.json` | blogd의 피드 API로 만든다 |
-| `/posts/{n}-{slug}.md`, `/llms.txt` | 답변 엔진용 원문과 목록 |
-| `robots.txt` | 검색 결과 페이지 disallow |
+| 출력                                |                                                         |
+| ----------------------------------- | ------------------------------------------------------- |
+| HTML                                | 본문, canonical, OG, `<time datetime>`, `rel=prev/next` |
+| JSON-LD                             | `Blog`, `BlogPosting`, `BreadcrumbList`, `Person`       |
+| `/sitemap.xml`                      | `lastmod` = 수정일. noindex 페이지 제외                 |
+| `/rss.xml`, `/feed.json`            | blogd의 피드 API로 만든다                               |
+| `/posts/{n}-{slug}.md`, `/llms.txt` | 답변 엔진용 원문과 목록                                 |
+| `robots.txt`                        | 검색 결과 페이지 disallow                               |
 
 ---
 

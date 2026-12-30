@@ -2,11 +2,11 @@
 
 작업 절차의 산출물 중 **커밋해서 남기는 것**을 둔다. 절차 자체는 [AGENTS.md](../AGENTS.md) 2절에 있다.
 
-| 폴더 | 무엇 | 파일 이름 | 승인 |
-| --- | --- | --- | --- |
-| [intent/](intent/) | 버전의 구현 목표, 기술, 방향 | `vX.Y.Z.md` | 필요 |
-| [spec/](spec/) | intent를 plan 단위로 나눈 작업 계획 | `vX.Y.Z/plan-NN-<slug>.md` | 필요 |
-| [handoff/](handoff/) | 다음 작업자에게 넘기는 정리 | `YYYY-MM-DD-<slug>.md` | 불필요 |
+| 폴더                 | 무엇                                | 파일 이름                  | 승인   |
+| -------------------- | ----------------------------------- | -------------------------- | ------ |
+| [intent/](intent/)   | 버전의 구현 목표, 기술, 방향        | `vX.Y.Z.md`                | 필요   |
+| [spec/](spec/)       | intent를 plan 단위로 나눈 작업 계획 | `vX.Y.Z/plan-NN-<slug>.md` | 필요   |
+| [handoff/](handoff/) | 다음 작업자에게 넘기는 정리         | `YYYY-MM-DD-<slug>.md`     | 불필요 |
 
 - 각 폴더의 `_template.md`를 복사해서 쓴다.
 - 문서 머리의 `상태:` 줄을 갱신한다. `초안` → `승인 대기` → `승인됨 (YYYY-MM-DD)` → `완료 (YYYY-MM-DD)`.
