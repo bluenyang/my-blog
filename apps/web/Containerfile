@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1
+# BlueNyang web (Astro SSR, node 어댑터). 빌드 컨텍스트는 저장소 루트:
+#   docker build -f apps/web/Containerfile .
+ARG NODE_VERSION=24
+
+FROM node:${NODE_VERSION}-alpine AS base
+ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH
+RUN corepack enable
+WORKDIR /repo
+
+FROM base AS build
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/
+COPY packages/ packages/
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --ignore-scripts --filter ./apps/web...
+COPY apps/web/ apps/web/
+ARG VERSION=dev
+ENV PUBLIC_APP_VERSION=${VERSION}
+RUN pnpm --filter ./apps/web build \
+ && pnpm --filter ./apps/web deploy --prod --legacy /out
+
+FROM node:${NODE_VERSION}-alpine
+WORKDIR /app
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321
+COPY --from=build --chown=node:node /out ./
+USER node
+EXPOSE 4321
+CMD ["node", "dist/server/entry.mjs"]

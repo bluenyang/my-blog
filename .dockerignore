@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.astro
+.git
+.github
+.loctx
+.worktrees
+.agents
+docs
+test
+docker
+**/.env
+**/.env.*
+*.md
+!apps/**/README.md
