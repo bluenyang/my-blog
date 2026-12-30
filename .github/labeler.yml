@@ -1,0 +1,33 @@
+server:
+  - changed-files:
+      - any-glob-to-any-file: 'apps/server/**'
+web:
+  - changed-files:
+      - any-glob-to-any-file: 'apps/web/**'
+api:
+  - changed-files:
+      - any-glob-to-any-file: 'apps/server/api/**'
+adapter:
+  - changed-files:
+      - any-glob-to-any-file: 'packages/**'
+docker:
+  - changed-files:
+      - any-glob-to-any-file: ['docker/**', '**/Containerfile', '.dockerignore']
+ci:
+  - changed-files:
+      - any-glob-to-any-file: '.github/**'
+docs:
+  - changed-files:
+      - any-glob-to-any-file: ['docs/**', '*.md']
+agents:
+  - changed-files:
+      - any-glob-to-any-file: ['.agents/**', 'AGENTS.md', 'CLAUDE.md']
+script:
+  - changed-files:
+      - any-glob-to-any-file: 'script/**'
+test:
+  - changed-files:
+      - any-glob-to-any-file: ['test/**', '**/*_test.go', '**/*.test.ts']
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ['pnpm-lock.yaml', '**/go.sum', '**/package.json', '**/go.mod']
