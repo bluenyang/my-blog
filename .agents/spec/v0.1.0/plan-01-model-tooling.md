@@ -1,6 +1,6 @@
 # Spec v0.1.0 / plan 01: 모델 도구
 
-상태: 승인 대기
+상태: 승인됨 (2026-12-30)
 intent: [v0.1.0](../../intent/v0.1.0.md)
 브랜치: `build/v0.1.0-model-tooling` (스택: `docs/v0.1.0-intent` 위)
 
@@ -22,7 +22,7 @@ intent: [v0.1.0](../../intent/v0.1.0.md)
 - `script/model.sh`, `script/model/`(Containerfile, `Model.java`)
 - `docs/model/order.txt`(읽는 순서), `docs/model/views.txt`(그릴 그림 목록)
 - `test/script/`, `test/fixtures/model/`
-- `.github/workflows/ci.yml`, `docs/INSTALLATION.md`, `docs/model/README.md`, `AGENTS.md` 7절(명령 한 줄)
+- `.github/workflows/model.yml`(경로 조건은 워크플로 단위라 ci.yml과 나눈다), `docs/INSTALLATION.md`, `docs/model/README.md`, `AGENTS.md` 7절(명령 한 줄)
 
 ## 작업 단위 (커밋 단위)
 
