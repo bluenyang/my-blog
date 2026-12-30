@@ -182,6 +182,7 @@ pnpm lint && pnpm fmt:check                                    # JS/TS/JSON/MD/Y
 (cd apps/server && go test -tags=integration ./...)            # compose.dev의 postgres가 떠 있어야 한다
 pnpm --filter ./apps/web check && pnpm --filter ./apps/web build
 bash test/script/run.sh                                         # script/ 테스트
+script/model.sh check && script/model.sh render --check          # docs/model을 바꿨을 때 (Docker 필요)
 ```
 
 - 공개 페이지를 바꿨으면 `curl -s`로 받은 HTML에 본문과 JSON-LD가 들어 있는지 확인한다(JS 없이).
