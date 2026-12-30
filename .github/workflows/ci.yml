@@ -1,8 +1,9 @@
 name: CI
 
+# 브랜치 push에서도 돌리면 PR마다 두 번 돈다. 모든 작업은 PR을 거치므로 PR과 master만 본다.
 on:
   push:
-    branches: ['**']
+    branches: [master]
   pull_request:
 
 permissions:
