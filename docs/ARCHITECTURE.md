@@ -1,6 +1,6 @@
 # 아키텍처
 
-BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰는 콘텐츠 API 서버 `blogd`, 그리고 BlueNyang 블로그의 프런트엔드 `web`.
+BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰는 콘텐츠 API 서버 `blogd`(`apps/server`), 그리고 BlueNyang 블로그의 프런트엔드 `web`(`apps/web`).
 결정의 경위는 [DECISIONS.md](DECISIONS.md), 진행 순서는 [ROADMAP.md](../ROADMAP.md)에 있다.
 
 ---
@@ -146,11 +146,19 @@ legacy_ids(entity, id, directus_id)               -- 이전 검증용, 팀 이�
 
 ---
 
-## 4. 배포
+## 4. 환경과 배포
 
-- Compose로 시작한다. `blogd`, `web`을 홈랩의 기존 네트워크에 붙이고, Postgres와 MinIO는 홈랩의 것에 DB와 버킷만 새로 만든다.
+| 환경     | 어디서    | 어떻게                                                                                      | 접근                                                          |
+| -------- | --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 로컬     | 개발 머신 | server와 web은 로컬 프로세스(`go run`, vite). Postgres와 S3만 `compose.dev.yaml`로 컨테이너 | `localhost`                                                   |
+| 스테이징 | 홈랩 | `docker/compose.yaml` + GHCR 이미지. gateway(Caddy)가 한 포트로 web과 server를 묶는다       | `http://<staging-host>:8910`, `10.73.0.0/16`에서만. `noindex`    |
+| 운영     | 홈랩 | 스테이징과 같은 compose에 Traefik 라벨을 켠다                                               | `blog.bluenyang.kr`, `blogapi.bluenyang.kr` (Cloudflare 경유) |
+
+- 컨테이너 빌드는 오래 걸리므로 확인과 테스트는 로컬 프로세스로 한다. 전체를 컨테이너로 확인할 때만 `docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up --build`.
+- 스테이징과 운영은 홈랩의 Postgres와 MinIO를 쓰고, DB와 버킷만 새로 만든다. 로컬은 S3 호환인 RustFS를 쓴다(MinIO 커뮤니티 이미지가 더 이상 배포되지 않고, 상용 배포판는 라이선스가 필요하다).
+- 이미지는 release 워크플로가 GHCR에 올린다: `ghcr.io/bluenyang/my-blog-server`, `ghcr.io/bluenyang/my-blog-web`.
 - 홈랩 정비 때 k8s로 옮긴다. blogd와 web은 무상태라 Deployment로 옮기면 된다. 마이그레이션은 `blogd migrate`(바이너리 안).
-- 비밀값(DB, MinIO, Dex 클라이언트, LLM 키, Cloudflare 토큰)은 환경변수로만 주입한다.
+- 비밀값(DB, S3, Dex 클라이언트, LLM 키, Cloudflare 토큰)은 환경변수로만 주입한다. 목록은 [INSTALLATION.md](INSTALLATION.md).
 - 백업은 홈랩의 Postgres/MinIO 백업 체계에 새 DB와 버킷을 추가한다.
 
 ---
@@ -163,3 +171,25 @@ legacy_ids(entity, id, directus_id)               -- 이전 검증용, 팀 이�
   web이 시안대로 완성되면 `blog.bluenyang.kr`을 Netlify에서 홈랩으로 바꾼다. 바꾸기 전에 기존 sitemap의 모든 URL이 새 사이트에서 200인지 확인한다.
 - **팀 블로그**: 팀 UI가 준비되면 같은 명령으로 나머지 블로그를 옮기고, 같은 시점에 dashboard의 데이터 계층(`@directus/sdk`)과 로그인을 blogd로 바꾼 뒤 Directus를 내린다.
 - 두 이전 사이에는 BlueNyang 글을 dashboard로 고칠 수 없다(dashboard가 아직 Directus를 보므로). 그 사이에 글을 써야 하면 dashboard를 먼저 블로그별로 blogd에 붙인다.
+
+---
+
+## 6. 저장소 구조
+
+```
+apps/server/            blogd (Go 모듈 github.com/bluenyang/my-blog/apps/server)
+  cmd/blogd/            serve, migrate, import, healthcheck
+  internal/             content, render, media, search, feed, outbox, summary, auth, directus, http/...
+  migrations/           goose SQL
+  api/openapi.yaml      읽기 API 계약
+  Containerfile
+apps/web/               Astro SSR
+  src/design/bluenyang/ 디자인 시스템 export (생성물)
+  Containerfile
+packages/               adapter: openapi.yaml에서 생성한 TS 클라이언트, 프레임워크 연동 (팀 블로그용)
+docker/                 compose.yaml, compose.dev.yaml, compose.example.yaml, Caddyfile, .env.example
+docs/                   ARCHITECTURE, INSTALLATION, DECISIONS, design/, model/, public/
+script/  test/  .agents/  .loctx/(로컬)
+```
+
+`apps/server` 안의 구조는 v0.2.0 intent에서 확정한다.
