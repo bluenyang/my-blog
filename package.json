@@ -2,8 +2,21 @@
   "name": "@bluenyang/blog",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22"
+  "scripts": {
+    "prepare": "git config --get core.hooksPath >/dev/null && echo 'core.hooksPath is set: skipping lefthook install (see CONTRIBUTING.md)' || lefthook install",
+    "lint": "oxlint . --no-error-on-unmatched-pattern",
+    "lint:fix": "oxlint . --fix --no-error-on-unmatched-pattern",
+    "fmt": "oxfmt --write .",
+    "fmt:check": "oxfmt --check .",
+    "test:script": "bash test/script/run.sh"
   },
-  "packageManager": "pnpm@11.24.0"
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@11.24.0",
+  "devDependencies": {
+    "lefthook": "^2.3.3",
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0"
+  }
 }
