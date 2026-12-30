@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+# SysML v2 모델 검증과 그림 생성 도구. script/model.sh가 빌드하고 실행한다. 빌드 컨텍스트는 저장소 루트.
+#
+# 그림이 어디서나 똑같이 나오도록 베이스 이미지는 다이제스트로, apt 패키지는 스냅샷 날짜로 고정한다.
+# graphviz가 없으면 구성 연결도의 상자가 겹친다.
+FROM eclipse-temurin:21-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630
+
+ARG APT_SNAPSHOT=20261201T000000Z
+RUN apt-get update -qq --snapshot "$APT_SNAPSHOT" \
+ && apt-get install -y -qq --no-install-recommends --snapshot "$APT_SNAPSHOT" graphviz fonts-noto-cjk unzip \
+ && rm -rf /var/lib/apt/lists/*
+
+# OMG SysML v2 Pilot Implementation 2026-10 (EPL-2.0)
+ADD --checksum=sha256:f6d1a50d1446396c8a1c060d84a448fbb498f178ceea99d7e232a50354afa7ac \
+  https://github.com/Systems-Modeling/SysML-v2-Pilot-Implementation/releases/download/2026-10/jupyter-sysml-kernel-0.64.0.zip \
+  /tmp/kernel.zip
+RUN unzip -q /tmp/kernel.zip 'sysml/*' -d /opt \
+ && rm /tmp/kernel.zip \
+ && mv /opt/sysml/jupyter-sysml-kernel-0.64.0-all.jar /opt/sysml/kernel.jar
+
+COPY script/model/Model.java /opt/model/
+RUN printf 'log4j.rootLogger=OFF\n' > /opt/model/log4j.properties \
+ && javac -cp /opt/sysml/kernel.jar -d /opt/model /opt/model/Model.java
+
+ENV GRAPHVIZ_DOT=/usr/bin/dot HOME=/tmp
+WORKDIR /work
+ENTRYPOINT ["java", "-Djava.awt.headless=true", "-cp", "/opt/model:/opt/sysml/kernel.jar", "Model"]
