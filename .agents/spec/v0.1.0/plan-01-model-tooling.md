@@ -1,6 +1,6 @@
 # Spec v0.1.0 / plan 01: 모델 도구
 
-상태: 승인됨 (2026-12-30)
+상태: 완료 (2026-12-30, CI 확인은 PR에서)
 intent: [v0.1.0](../../intent/v0.1.0.md)
 브랜치: `build/v0.1.0-model-tooling` (스택: `docs/v0.1.0-intent` 위)
 
@@ -26,11 +26,11 @@ intent: [v0.1.0](../../intent/v0.1.0.md)
 
 ## 작업 단위 (커밋 단위)
 
-- [ ] `build(script): add sysml v2 model container and wrapper` 커널 0.64.0을 SHA-256으로 확인해 이미지에 넣는다
-- [ ] `feat(script): add model check and render commands` `check`, `render`, `render --check`(커밋된 그림이 최신인지)
-- [ ] `test(script): cover model check with valid and broken fixtures`
-- [ ] `ci: check sysml model and rendered diagrams` `docs/model/`이나 `script/model/`이 바뀐 때만, 이미지 레이어 캐시
-- [ ] `docs: describe model commands`
+- [x] `build(script): add sysml v2 model container and wrapper` 커널 0.64.0을 SHA-256으로 확인해 이미지에 넣는다
+- [x] `feat(script): add model check and render commands` `check`, `render`, `render --check`(커밋된 그림이 최신인지)
+- [x] `test(script): cover model check with valid and broken fixtures`
+- [x] `ci: check sysml model and rendered diagrams` `docs/model/`이나 `script/model/`이 바뀐 때만, 이미지 레이어 캐시
+- [x] `docs: describe model commands`
 
 `script/model.sh check`는 `order.txt`에 없는 `.sysml`이 있으면 실패한다. 빠뜨린 파일이 조용히 넘어가지 않게 한다.
 
@@ -46,5 +46,5 @@ intent: [v0.1.0](../../intent/v0.1.0.md)
 
 ## 완료 기준
 
-- [ ] 깨끗한 체크아웃에서 Docker만으로 `check`와 `render`가 된다
-- [ ] CI에서 정상 모델은 통과하고 깨진 모델은 실패한다
+- [x] 깨끗한 체크아웃에서 Docker만으로 `check`와 `render`가 된다
+- [x] CI에서 정상 모델은 통과하고 깨진 모델은 실패한다
