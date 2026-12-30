@@ -24,5 +24,6 @@ Report, in Korean, ranked most severe first:
 Do not modify any files. If nothing is wrong, say so plainly.
 ${REVIEW_FOCUS:+Focus also on: ${REVIEW_FOCUS}}"
 
-codex exec -m "$model" -s read-only -C "$root" -o "$out" "$prompt" >/dev/null
+# 표준 입력이 열려 있으면 codex가 입력을 기다리며 시작하지 않는다
+codex exec -m "$model" -s read-only -C "$root" -o "$out" "$prompt" </dev/null >/dev/null
 echo "review written: $out"

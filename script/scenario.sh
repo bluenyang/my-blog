@@ -19,5 +19,5 @@ Do not modify repository files. Report in Korean as a table: step, expected, act
 
 $(cat "$scenario")"
 
-agy -p "$prompt" --mode auto ${SCENARIO_MODEL:+--model "$SCENARIO_MODEL"} > "$out"
+agy -p "$prompt" --mode auto ${SCENARIO_MODEL:+--model "$SCENARIO_MODEL"} </dev/null > "$out"
 echo "report written: $out"
