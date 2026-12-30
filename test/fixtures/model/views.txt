@@ -1,0 +1,4 @@
+# 이름 보기 요소
+shop INTERCONNECTION ShopSystem::shop
+order-states STATE ShopSystem::OrderStates
+parts TREE ShopParts
