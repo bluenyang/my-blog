@@ -151,6 +151,12 @@ check "second render is identical" yes "$(same "$good" "$model/diagrams")"
 
 restore() { rm -rf "$model/diagrams"; cp -R "$good" "$model/diagrams"; }
 
+# CPU가 하나뿐인 머신에서도 같은 그림이 나온다 (CI와 로컬의 CPU 개수가 다르다)
+mkdir -m 777 "$tmp/one-cpu"
+docker run --rm --network none --cpuset-cpus 0 -v "$model:/work/model:ro" -v "$tmp/one-cpu:/work/out" \
+  "$(bash "$root/script/model.sh" image)" render model out
+check "same diagrams with one cpu" yes "$(same "$model/diagrams" "$tmp/one-cpu")"
+
 # render --check
 run render --check
 check "fresh diagrams" 0 "$rc"
