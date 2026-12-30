@@ -1,33 +1,18 @@
-# Nuxt dev/build outputs
-.output
-.data
-.nuxt
-.nitro
-.cache
-dist
+# deps / build
+node_modules/
+dist/
+.astro/
+blogd/bin/
 
-# Node dependencies
-node_modules
-
-# Logs
-logs
-*.log
-
-# Misc
-.DS_Store
-.fleet
-.idea
-
-# Local env files
+# env
 .env
 .env.*
 !.env.example
 
-# Yarn V4
-.pnp.*
-.yarn/*
+# editor / os
+.DS_Store
+.idea/
+*.log
 
-# TypeScript build info
-*.tsbuildinfo
-
-.netlify
+# local worktrees
+.worktrees/
