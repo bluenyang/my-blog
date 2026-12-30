@@ -39,5 +39,18 @@ check "commit unknown type"     "1" "$(cm 'feature: add renderer')"
 check "commit uppercase"        "1" "$(cm 'feat: Add renderer')"
 check "commit trailing period"  "1" "$(cm 'feat: add renderer.')"
 
+# 모델: 요구사항과 그것을 맡는 요소가 정해 둔 목록과 정확히 같다. 하나만 빠져도 알아챈다
+satisfied() { # model-dir -> "요구사항 요소" 목록
+  sed -nE 's/^ *satisfy requirement [A-Za-z]+ : ([A-Za-z:]+) by ([A-Za-z.]+);.*/\1 \2/p' "$1/satisfaction.sysml" | sort
+}
+defined() { # model-dir -> "패키지::요구사항" 목록
+  awk '/^  package /{p=$2} /^ *requirement def /{print p "::" $3}' "$1/requirements.sysml" | sort
+}
+expected="$root/test/fixtures/model-requirements.txt"
+check "requirements and responsible parts" "$(grep -v '^#' "$expected" | sort)" "$(satisfied "$root/docs/model")"
+check "every requirement is satisfied" "$(defined "$root/docs/model")" "$(satisfied "$root/docs/model" | cut -d' ' -f1 | uniq)"
+check "every invariant has a requirement" "$(grep -oE '^### 5\.[0-9]+' "$root/AGENTS.md" | grep -oE '5\.[0-9]+' | sort -u)" \
+  "$(grep -ohE 'AGENTS 5\.[0-9]+' "$root/docs/model/requirements.sysml" | grep -oE '5\.[0-9]+' | sort -u)"
+
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
