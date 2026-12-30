@@ -1,0 +1,20 @@
+name: Labeler
+
+# pull_request_target은 쓰지 않는다: 포크의 코드를 쓰기 권한 토큰으로 돌릴 수 있어 막혀 있다.
+# pull_request에서는 포크 PR의 토큰이 읽기 전용이라 라벨을 못 붙이므로, 같은 저장소의 PR에만 돈다.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v7
+        with:
+          sync-labels: true
