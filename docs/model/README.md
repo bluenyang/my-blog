@@ -15,6 +15,20 @@ v0.1.0에서 SysML v2 텍스트 표기(`.sysml`)로 시스템을 설계한다. �
 
 ## 도구
 
-- 편집: VS Code의 SysML v2 확장(예: Sensmetry SysIDE). 텍스트 파일이라 Git으로 리뷰한다.
-- 검증과 그림: OMG SysML v2 Pilot Implementation(Jupyter 커널)으로 파싱하고 다이어그램을 만든다.
-- 도구는 v0.1.0 intent에서 확정한다.
+OMG SysML v2 Pilot Implementation(2026-10)을 컨테이너로 묶어 쓴다. Docker만 있으면 된다. 처음 한 번은 이미지를 만드느라 몇 분 걸린다.
+
+```bash
+script/model.sh check            # 오류를 파일:줄:칸으로 보여 주고 실패한다
+script/model.sh render           # diagrams/*.svg를 다시 만든다
+script/model.sh render --check   # 커밋된 그림이 최신인지 확인한다 (CI)
+```
+
+| 파일        | 무엇                                                 |
+| ----------- | ---------------------------------------------------- |
+| `order.txt` | 읽는 순서. 폴더의 `.sysml`이 모두 있어야 한다        |
+| `views.txt` | 그릴 그림. `<파일 이름> <보기 종류> <요소>`          |
+| `diagrams/` | 만들어진 그림. 직접 고치지 않고 모델과 함께 커밋한다 |
+
+- 뒤의 파일은 앞의 파일만 참조할 수 있다.
+- 패키지 이름은 `Blog`로 시작한다. `Requirements`처럼 표준 라이브러리와 겹치면 참조가 깨진다.
+- 편집은 아무 편집기로나 한다. VS Code에는 SysML v2 확장이 있다.

@@ -10,7 +10,7 @@
 | pnpm                        | `package.json`의 `packageManager` (corepack) | JS 워크스페이스                       |
 | Go                          | `apps/server/go.mod`                         | server                                |
 | golangci-lint               | v2                                           | Go 포맷, 린트                         |
-| Docker (compose v2.24 이상) |                                              | 의존 서비스, 배포                     |
+| Docker (compose v2.24 이상) |                                              | 의존 서비스, 배포, SysML 모델 검증    |
 | trufflehog                  | 선택 (없으면 Docker 이미지로 실행)           | pre-push 비밀값 검사                  |
 | codex, agy                  | 선택                                         | 리뷰, 시나리오 테스트 (AGENTS.md 3절) |
 
