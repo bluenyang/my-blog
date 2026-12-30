@@ -1,0 +1,47 @@
+# 훅 설정. `pnpm install`이 `lefthook install`을 실행한다.
+# e2e와 시나리오 테스트는 여기에 걸지 않는다 (AGENTS.md 7절).
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: oxlint
+      glob: '*.{js,mjs,cjs,ts,mts,cts,tsx,jsx,astro}'
+      run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+    - name: oxfmt
+      glob: '*.{js,mjs,cjs,ts,mts,cts,tsx,jsx,json,jsonc,md,yml,yaml,css}'
+      exclude:
+        - 'pnpm-lock.yaml'
+        - 'docs/design/mockup/**'
+        - 'apps/web/src/design/**'
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+
+    - name: go-fmt
+      root: 'apps/server/'
+      glob: '*.go'
+      run: golangci-lint fmt {staged_files}
+      stage_fixed: true
+
+    - name: go-lint
+      root: 'apps/server/'
+      glob: '*.go'
+      run: golangci-lint run --new-from-rev=HEAD ./...
+
+commit-msg:
+  jobs:
+    - name: conventional-commits
+      run: bash script/check-commit-msg.sh {1}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: bash script/scan-secrets.sh
+
+    - name: go-test
+      root: 'apps/server/'
+      files: git diff --name-only @{push}..HEAD 2>/dev/null || git diff --name-only HEAD~1
+      glob: '*.go'
+      run: go test -short ./...

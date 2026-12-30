@@ -1,3 +1,6 @@
 packages:
-  - 'web'
+  - 'apps/web'
   - 'packages/*'
+allowBuilds:
+  # lefthook은 postinstall에서 플랫폼 바이너리를 받는다
+  lefthook: true
