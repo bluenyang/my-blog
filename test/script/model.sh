@@ -214,11 +214,34 @@ check "failed swap" 1 "$?"
 check "failed swap restores diagrams" yes "$(same "$keep" "$model/diagrams")"
 check "failed swap leaves nothing behind" "" "$(find "$model" -name '.diagrams.*')"
 
+# 요소 뒤에는 스타일을 적을 수 있고, 모르는 스타일은 실패한다
+cp "$fixture/views.txt" "$model/views.txt"
+sed -i 's/^\(shop .*\)$/\1 LR/' "$model/views.txt"
+run render
+check "view with a style" 0 "$rc"
+check "style changes the diagram" no "$(same "$keep/shop.svg" "$model/diagrams/shop.svg")"
+sed -i 's/ LR$/ NOSUCHSTYLE/' "$model/views.txt"
+run render
+check "unknown style" 1 "$rc"
+has "unknown style" "NOSUCHSTYLE"
+cp "$fixture/views.txt" "$model/views.txt"
+
+# 요소가 너무 많으면 일부만 그려진 그림을 성공으로 치지 않는다
+{ echo 'package ShopHuge {'; for i in $(seq 1100); do echo "  part def P$i;"; done; echo '}'; } > "$model/huge.sysml"
+echo huge.sysml >> "$model/order.txt"
+echo 'huge TREE ShopHuge' >> "$model/views.txt"
+run render
+check "too many elements" 1 "$rc"
+has "too many elements" "split the view"
+rm "$model/huge.sysml"
+cp "$fixture/order.txt" "$model/order.txt"
+cp "$fixture/views.txt" "$model/views.txt"
+
 # views.txt의 이름이 겹치면 한쪽이 조용히 사라지므로 실패한다
 echo 'shop TREE ShopParts' >> "$model/views.txt"
 run render
 check "duplicate view name" 1 "$rc"
-has "duplicate view name" "shop"
+has "duplicate view name" "duplicate names in views.txt: shop"
 
 # 모델을 비워도 남은 그림을 알아챈다
 rm "$model"/*.sysml

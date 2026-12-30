@@ -4,6 +4,8 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.sourceforge.plantuml.FileFormat;
 import net.sourceforge.plantuml.FileFormatOption;
@@ -44,44 +46,56 @@ public class Model {
     System.exit(ok ? 0 : 1);
   }
 
-  /** order.txt의 순서대로 읽는다. 뒤의 파일은 앞의 파일만 참조할 수 있다. */
+  /**
+   * order.txt의 순서대로 읽는다. 뒤의 파일은 앞의 파일만 참조할 수 있다.
+   *
+   * <p>틀린 파일에서 멈춘다. 계속 읽으면 그 파일을 참조하는 곳마다 오류가 번져 원인이 묻힌다.
+   */
   private static boolean load(SysMLInteractive kernel, Path dir) throws Exception {
-    boolean ok = true;
     for (String name : entries(dir.resolve("order.txt"))) {
       var result = kernel.process(Files.readString(dir.resolve(name)));
       if (result.getException() != null) {
         out.println(name + ": ERROR " + result.formatException());
-        ok = false;
-        continue;
+        return false;
       }
       for (var issue : result.getIssues()) {
         out.printf(
             "%s:%s:%s: %s %s%n",
             name, issue.getLineNumber(), issue.getColumn(), issue.getSeverity(), issue.getMessage());
       }
-      ok &= !result.hasErrors();
+      if (result.hasErrors()) {
+        return false;
+      }
     }
-    return ok;
+    return true;
   }
 
-  /** views.txt의 한 줄: 파일이름 보기종류 요소 (예: system INTERCONNECTION BlogSystem::system) */
+  /** views.txt의 한 줄: 파일이름 보기종류 요소 [스타일...] (예: system INTERCONNECTION BlogSystem::system LR) */
   private static boolean renderAll(SysMLInteractive kernel, Path dir, Path target)
       throws Exception {
     boolean ok = true;
     for (String line : entries(dir.resolve("views.txt"))) {
       String[] view = line.split("\\s+");
-      if (view.length != 3 || !view[0].matches("[a-z0-9-]+")) {
-        out.println("views.txt: ERROR expected '<name> <VIEW> <element>': " + line);
+      if (view.length < 3 || !view[0].matches("[a-z0-9-]+")) {
+        out.println("views.txt: ERROR expected '<name> <VIEW> <element> [STYLE...]': " + line);
         ok = false;
         continue;
       }
-      var result = kernel.viz(List.of(view[2]), List.of(view[1]), List.of("PUMLCODE"), List.of());
+      List<String> styles = new ArrayList<>(Arrays.asList(view).subList(3, view.length));
+      styles.add("PUMLCODE");
+      var result = kernel.viz(List.of(view[2]), List.of(view[1]), styles, List.of());
       String source = result.getPlantUML();
       if (source == null) {
         source = result.getText();
       }
       if (result.hasException() || source == null || !source.contains("@startuml")) {
         out.println("views.txt: ERROR cannot render '" + line + "': " + result);
+        ok = false;
+        continue;
+      }
+      // 요소가 너무 많으면 일부를 빼고 그린 뒤 그림 안에 경고만 남긴다
+      if (source.contains("EXCEEDS THE LIMIT")) {
+        out.println("views.txt: ERROR too many elements, split the view: " + line);
         ok = false;
         continue;
       }
@@ -111,7 +125,8 @@ public class Model {
       return null;
     }
     // 원본과 실행 환경이 적힌 주석을 지운다
-    return svg.replaceAll("(?s)<!--.*?-->", "").strip();
+    // 언어를 적지 않으면 Chrome이 한글 자모를 풀어서 그리는 글꼴을 고르기도 한다
+    return svg.replaceAll("(?s)<!--.*?-->", "").replaceFirst("<svg ", "<svg lang=\"ko\" ").strip();
   }
 
   private static List<String> entries(Path file) throws Exception {
