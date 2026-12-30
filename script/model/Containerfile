@@ -24,4 +24,6 @@ RUN printf 'log4j.rootLogger=OFF\n' > /opt/model/log4j.properties \
 
 ENV GRAPHVIZ_DOT=/usr/bin/dot HOME=/tmp
 WORKDIR /work
-ENTRYPOINT ["java", "-Djava.awt.headless=true", "-cp", "/opt/model:/opt/sysml/kernel.jar", "Model"]
+# 커널이 요소를 객체 해시 순서로 꺼내는데, 그 값은 JVM이 띄우는 스레드 수에 따라 달라진다.
+# 머신의 CPU 개수와 상관없이 스레드를 똑같이 띄워 어디서나 같은 그림이 나오게 한다
+ENTRYPOINT ["java", "-XX:ActiveProcessorCount=1", "-XX:+UseSerialGC", "-Djava.awt.headless=true", "-cp", "/opt/model:/opt/sysml/kernel.jar", "Model"]
