@@ -1,2 +1,11 @@
-# 그릴 그림: <파일 이름> <보기 종류> <요소>
+# 그릴 그림: <파일 이름> <보기 종류> <요소> [스타일...]
 # 보기 종류: TREE, INTERCONNECTION, STATE, ACTION, SEQUENCE 등 (파일럿 구현의 %viz)
+# 스타일: LR(가로 배치), ORTHOLINE, POLYLINE 등
+system INTERCONNECTION BlogSystem::blogPlatform LR
+production INTERCONNECTION BlogSystem::productionPlatform LR
+staging INTERCONNECTION BlogSystem::stagingPlatform LR
+content TREE BlogContent
+satisfaction TREE BlogSatisfaction LR
+save-post ACTION BlogBehavior::SavePost
+post-states STATE BlogBehavior::PostLifecycle
+job-states STATE BlogBehavior::JobLifecycle
