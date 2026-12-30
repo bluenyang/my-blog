@@ -42,7 +42,13 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 
 - 호스트는 하나: `blogapi.bluenyang.kr`. 블로그는 경로의 `{blog}`(slug)로 고른다.
 - 읽기 API의 계약은 `apps/server/api/openapi.yaml`이 원본이다. `/v1`은 깨지 않는다(필드 추가만).
-- 글 하나를 찾을 때의 응답: 발행된 글은 200, slug가 바뀐 예전 URL은 301, 발행했다가 지운 글은 410, 초안과 없는 글은 404. web은 이 결과를 그대로 상태 코드로 옮긴다.
+- 글 URL은 **번호로 찾고 상태로 먼저 답을 정한다.** slug는 발행된 글에서만 비교한다.
+  1. 발행했다가 지운 글, 완전히 지운 글: slug와 상관없이 410
+  2. 초안(되돌린 글 포함), 발행한 적 없이 지운 글, 없는 번호: 404
+  3. 발행된 글: slug가 지금과 같으면 200, 다르면 지금 URL로 301
+
+  web은 이 결과를 그대로 상태 코드로 옮긴다.
+
 - 관리 API는 **쿠키가 아니라 Bearer 토큰**을 받는다. dashboard(`dashboard.croffledev.kr`)와 API(`bluenyang.kr`)가 서로 다른 사이트라
   쿠키 세션은 브라우저의 서드파티 쿠키 차단에 걸린다. dashboard가 Dex와 직접 OIDC(Authorization Code + PKCE)를 하고,
   blogd는 Dex의 JWKS로 토큰을 검증한 뒤 `memberships`로 블로그별 권한을 확인한다.
@@ -95,8 +101,8 @@ ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED;
 한 줄이 작업 하나다. 하나의 일(`trigger`)이 여러 작업(`job`)을 만들고, 작업마다 따로 재시도한다.
 작업이 콘텐츠를 바꾸면(요약, 변형본) 같은 트랜잭션에서 다음 작업을 남긴다. Directus 가져오기도 다른 쓰기와 똑같이 남긴다.
 
-일의 종류: `post.published`, `post.updated`, `post.deleted`, `media.uploaded`, `site.changed`. 외부 웹훅은 이것을 구독한다.
-작업 종류: `summary.generate`, `media.variants`, `cache.purge`(Cloudflare URL purge, web의 웹훅), `indexnow.ping`, `webhook.deliver`(외부 자동화용 일반 웹훅).
+일의 종류: `post.published`, `post.updated`, `post.unpublished`, `post.deleted`, `post.restored`, `post.purged`, `media.uploaded`, `site.changed`. 외부 웹훅은 이것을 구독한다.
+작업 종류: `summary.generate`, `media.variants`, `cache.purge`(Cloudflare URL purge, web의 웹훅), `indexnow.ping`, `webhook.deliver`(외부 자동화용 일반 웹훅), `post.purge`(되살릴 기간이 지난 글 지우기).
 
 ### 2.5 LLM 요약
 
@@ -109,13 +115,15 @@ blogd에 내장한다.
 ### 2.6 데이터 모델 (초안)
 
 ```
-blogs(id, slug, title, description, public_url, settings jsonb)
+blogs(id, slug, title, description, public_url, next_post_number, settings jsonb)
 users(id, dex_subject, email, nickname, avatar_key)
 memberships(blog_id, user_id, role)               -- owner | editor | author
 posts(id, blog_id, number, slug, title, summary, summary_source, status,
+      status_before_delete, restore_until,
       content_md, content_html, toc jsonb, reading_minutes, content_hash,
       author_id, category_id, series_id, series_position,
       cover_media_id, published_at, updated_at, search_text)  -- status: draft | published | deleted
+post_tombstones(blog_id, number, purged_at)
 post_revisions(blog_id, post_id, rev, content_md, created_by, created_at)
 categories(id, blog_id, parent_id, slug, name, icon, sort)
 tags(id, blog_id, slug, name)
@@ -133,7 +141,9 @@ legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검�
 - 읽기 API는 공개 필드만 고른 응답을 준다. `dex_subject`, `search_text` 같은 내부 값과 초안은 나가지 않는다.
 - 모든 블로그 테이블에 `blog_id`, 모든 쿼리가 `blog_id`로 거른다.
 - 글은 카테고리 1개(필수), 시리즈 0~1개를 가진다. 글이 있는 카테고리는 지울 수 없다.
-- 지운 글은 행을 남기고 `status`로 구분한다. `published_at`이 있으면 410, 없으면 404다.
+- 발행한 글은 초안으로 되돌릴 수 있다. `published_at`은 처음 발행한 때로 남고 다시 발행해도 바뀌지 않는다.
+- 지운 글은 행을 남기고 `status`로 구분한다. `published_at`이 있으면 410, 없으면 404다. 지울 때 `restore_until`을 정한다(기본 30일 뒤, `blogs.settings`). 그 전까지 되살릴 수 있고 지우기 전 상태로 돌아간다. 작업자가 늦어도 이 시각이 지나면 되살릴 수 없다.
+- 지울 때 `post.purge` 작업을 `run_after = restore_until`로 함께 남긴다. 작업은 한 트랜잭션에서 글을 잠그고, 지워진 상태이며 `restore_until`이 지났을 때만 글과 이력을 지운다. 되살렸다가 다시 지운 글을 예전 작업이 먼저 지우지 않는다. 발행한 적이 있으면 `post_tombstones`에 번호만 남겨 계속 410으로 답한다.
 - 글 번호 `number`는 블로그 안에서만 증가하고 다시 쓰지 않는다. 공개 URL `/posts/{number}-{slug}`는 지금과 같다.
 
 ---
@@ -142,7 +152,8 @@ legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검�
 
 - Astro SSR(node 어댑터), 컨테이너 하나. 기본 JS 0. 클라이언트 아일랜드는 검색 팔레트처럼 꼭 필요한 곳만.
 - UI는 bluenyang 디자인 시스템(`~/ww/design-system`에서 export)과 [시안](design/mockup/)을 따른다. 상호작용은 디자인 시스템의 `behaviors.js`(`data-bn-*`).
-- 캐시: `Cache-Control: s-maxage` + Cloudflare. 글이 바뀌면 blogd 작업자가 해당 URL을 purge한다.
+- 캐시: `Cache-Control: s-maxage` + Cloudflare. 글이 바뀌면 blogd 작업자가 관련 URL을 purge한다.
+  글의 상태나 내용이 바뀔 때(발행, 수정, 되돌리기, 지우기, 되살리기) 비울 것: 글의 HTML과 `.md`, `redirects`에 남은 예전 slug의 같은 두 URL, 홈과 목록, 카테고리·태그·시리즈 페이지, 이전/다음 글, RSS, JSON Feed, sitemap, `llms.txt`. 301, 404, 410 응답도 캐시되므로 함께 비운다.
 
 ### SEO/AEO
 

@@ -11,7 +11,9 @@ package BlogBehavior {
     out item page : Page;
 
     action requestContent;
-    action findPost;
+    action findPost {
+      doc /* 번호로 찾고 상태로 먼저 답을 정한다. slug는 발행된 글에서만 비교한다. */
+    }
     action respond {
       doc /* ok는 화면을 그리고, moved는 301과 Location, gone은 410, notFound는 404로 답한다. */
     }
@@ -74,6 +76,21 @@ package BlogBehavior {
     first recordOutcome then done;
   }
 
+  // --- 되살릴 기간이 지난 글 지우기: postPurge 작업의 내용 ---
+  // 지울 때 restoreUntil을 runAfter로 하는 작업을 함께 남긴다
+  action def PurgePost {
+    in item job : OutboxEvent;
+
+    action purgeIfExpired {
+      doc /* 한 트랜잭션에서 글을 잠그고, 지워진 상태이며 restoreUntil이 지났을 때만 글, 이력, 태그 연결을 지운다.
+             발행한 적이 있으면 PostTombstone을, 그리고 postPurged 이벤트를 남긴다.
+             되살렸거나 다시 지워 restoreUntil이 미뤄졌으면 아무것도 하지 않는다. */
+    }
+
+    first start then purgeIfExpired;
+    first purgeIfExpired then done;
+  }
+
   // --- 한 번 옮기기. 다시 돌려도 결과가 같다 ---
   action def ImportBlog {
     in attribute blogSlug : Slug;
@@ -99,6 +116,7 @@ package BlogBehavior {
   action searchPosts : SearchPosts;
   action savePost : SavePost;
   action runJob : RunJob;
+  action purgePost : PurgePost;
   action importBlog : ImportBlog;
 
   allocate readPost.requestContent to blogPlatform.web;
@@ -112,6 +130,7 @@ package BlogBehavior {
   allocate savePost.renderContent to blogPlatform.blogd.renderer;
   allocate savePost.commitPostAndEvents to blogPlatform.blogd.managementApi;
   allocate runJob to blogPlatform.blogd.worker;
+  allocate purgePost to blogPlatform.blogd.worker;
   allocate importBlog.readLegacy to blogPlatform.blogd.importer;
   allocate importBlog.copyFiles to blogPlatform.blogd.importer;
   allocate importBlog.renderImported to blogPlatform.blogd.renderer;
@@ -120,7 +139,10 @@ package BlogBehavior {
 
   // --- 상태 ---
   attribute def Publish;
+  attribute def Unpublish;
   attribute def Delete;
+  attribute def Restore;
+  attribute def RestorePeriodEnded;
   attribute def Claim;
   attribute def Succeed;
   attribute def Fail;
@@ -129,18 +151,29 @@ package BlogBehavior {
     entry; then draft;
 
     state draft {
-      doc /* 공개 URL이 없다. 읽기 API는 404. */
+      doc /* 읽기 API는 404. 발행했다가 되돌린 글도 같다. */
     }
     state published {
-      doc /* 읽기 API는 200. slug가 바뀌면 예전 URL은 301. */
+      doc /* 읽기 API는 200. slug가 지금과 다른 URL은 301. */
     }
-    state deleted {
-      doc /* 행은 남는다. 발행한 적이 있으면 410, 없으면 404. */
+    state deletedFromDraft {
+      doc /* restoreUntil 전까지 되살릴 수 있다. 발행한 적이 있으면 410, 없으면 404. */
+    }
+    state deletedFromPublished {
+      doc /* restoreUntil 전까지 되살릴 수 있다. 410. */
+    }
+    state purged {
+      doc /* 되살릴 수 없다. 발행한 적이 있으면 PostTombstone만 남아 410. */
     }
 
     transition publish first draft accept Publish then published;
-    transition deleteDraft first draft accept Delete then deleted;
-    transition deletePublished first published accept Delete then deleted;
+    transition unpublish first published accept Unpublish then draft;
+    transition deleteDraft first draft accept Delete then deletedFromDraft;
+    transition deletePublished first published accept Delete then deletedFromPublished;
+    transition restoreDraft first deletedFromDraft accept Restore then draft;
+    transition restorePublished first deletedFromPublished accept Restore then published;
+    transition purgeDraft first deletedFromDraft accept RestorePeriodEnded then purged;
+    transition purgePublished first deletedFromPublished accept RestorePeriodEnded then purged;
   }
 
   state def JobLifecycle {
