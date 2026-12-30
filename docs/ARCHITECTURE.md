@@ -151,11 +151,11 @@ legacy_ids(entity, id, directus_id)               -- 이전 검증용, 팀 이�
 | 환경     | 어디서    | 어떻게                                                                                      | 접근                                                          |
 | -------- | --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | 로컬     | 개발 머신 | server와 web은 로컬 프로세스(`go run`, vite). Postgres와 S3만 `compose.dev.yaml`로 컨테이너 | `localhost`                                                   |
-| 스테이징 | 홈랩 | `docker/compose.yaml` + GHCR 이미지. gateway(Caddy)가 한 포트로 web과 server를 묶는다       | `http://<staging-host>:8910`, `10.73.0.0/16`에서만. `noindex`    |
-| 운영     | 홈랩 | 스테이징과 같은 compose에 Traefik 라벨을 켠다                                               | `blog.bluenyang.kr`, `blogapi.bluenyang.kr` (Cloudflare 경유) |
+| 스테이징 | 홈랩      | `docker/compose.yaml` + GHCR 이미지. gateway(Caddy)가 한 포트로 web과 server를 묶는다       | `http://<staging-host>:8910`, `10.73.0.0/16`에서만. `noindex` |
+| 운영     | 홈랩      | 스테이징과 같은 compose에 Traefik 라벨을 켠다                                               | `blog.bluenyang.kr`, `blogapi.bluenyang.kr` (Cloudflare 경유) |
 
 - 컨테이너 빌드는 오래 걸리므로 확인과 테스트는 로컬 프로세스로 한다. 전체를 컨테이너로 확인할 때만 `docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up --build`.
-- 스테이징과 운영은 홈랩의 Postgres와 MinIO를 쓰고, DB와 버킷만 새로 만든다. 로컬은 S3 호환인 RustFS를 쓴다(MinIO 커뮤니티 이미지가 더 이상 배포되지 않고, 상용 배포판는 라이선스가 필요하다).
+- 스테이징과 운영은 홈랩의 Postgres와 MinIO를 쓰고, DB와 버킷만 새로 만든다. 로컬은 S3 호환인 RustFS를 쓴다(MinIO 커뮤니티 이미지가 더 이상 배포되지 않고, 상용 배포판은 라이선스가 필요하다).
 - 이미지는 release 워크플로가 GHCR에 올린다: `ghcr.io/bluenyang/my-blog-server`, `ghcr.io/bluenyang/my-blog-web`.
 - 홈랩 정비 때 k8s로 옮긴다. blogd와 web은 무상태라 Deployment로 옮기면 된다. 마이그레이션은 `blogd migrate`(바이너리 안).
 - 비밀값(DB, S3, Dex 클라이언트, LLM 키, Cloudflare 토큰)은 환경변수로만 주입한다. 목록은 [INSTALLATION.md](INSTALLATION.md).
