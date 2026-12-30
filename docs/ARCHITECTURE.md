@@ -1,7 +1,7 @@
 # 아키텍처
 
 BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰는 콘텐츠 API 서버 `blogd`(`apps/server`), 그리고 BlueNyang 블로그의 프런트엔드 `web`(`apps/web`).
-결정의 경위는 [DECISIONS.md](DECISIONS.md), 진행 순서는 [ROADMAP.md](../ROADMAP.md)에 있다.
+시스템 모델은 [model/](model/)에 있고, 이 문서와 다르면 모델이 맞다. 결정의 경위는 [DECISIONS.md](DECISIONS.md), 진행 순서는 [ROADMAP.md](../ROADMAP.md)에 있다.
 
 ---
 
@@ -42,6 +42,7 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 
 - 호스트는 하나: `blogapi.bluenyang.kr`. 블로그는 경로의 `{blog}`(slug)로 고른다.
 - 읽기 API의 계약은 `apps/server/api/openapi.yaml`이 원본이다. `/v1`은 깨지 않는다(필드 추가만).
+- 글 하나를 찾을 때의 응답: 발행된 글은 200, slug가 바뀐 예전 URL은 301, 발행했다가 지운 글은 410, 초안과 없는 글은 404. web은 이 결과를 그대로 상태 코드로 옮긴다.
 - 관리 API는 **쿠키가 아니라 Bearer 토큰**을 받는다. dashboard(`dashboard.croffledev.kr`)와 API(`bluenyang.kr`)가 서로 다른 사이트라
   쿠키 세션은 브라우저의 서드파티 쿠키 차단에 걸린다. dashboard가 Dex와 직접 OIDC(Authorization Code + PKCE)를 하고,
   blogd는 Dex의 JWKS로 토큰을 검증한 뒤 `memberships`로 블로그별 권한을 확인한다.
@@ -73,13 +74,16 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 
 ```sql
 BEGIN;
-  UPDATE posts SET ... WHERE id = $1;
-  INSERT INTO outbox(blog_id, kind, payload) VALUES ($2, 'post.published', '{"post_id": 12}');
+  UPDATE posts SET ... WHERE blog_id = $2 AND id = $1;
+  INSERT INTO outbox(blog_id, trigger, job, payload) VALUES
+    ($2, 'post.published', 'summary.generate', '{"post_id": 12}'),
+    ($2, 'post.published', 'cache.purge', '{"post_id": 12}');
 COMMIT;  -- 글과 할 일이 함께 저장되거나 함께 사라진다
 
--- 작업자: 여러 개가 떠도 같은 행을 두 번 잡지 않는다
-SELECT id, kind, payload FROM outbox
-WHERE done_at IS NULL AND run_after <= now()
+-- 작업자: 블로그마다 돌아가며 꺼낸다. 한 블로그의 작업이 밀려도 다른 블로그가 기다리지 않는다
+-- 여러 개가 떠도 같은 행을 두 번 잡지 않는다
+SELECT id, job, payload FROM outbox
+WHERE blog_id = $1 AND done_at IS NULL AND run_after <= now()
 ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED;
 -- 성공: done_at = now() / 실패: attempts + 1, run_after = now() + 백오프
 ```
@@ -88,6 +92,10 @@ ORDER BY id LIMIT 10 FOR UPDATE SKIP LOCKED;
 - 프로세스가 죽어도 할 일이 남아 있어 다시 처리된다. 롤백된 변경이 밖으로 알려지지도 않는다.
 - `LISTEN/NOTIFY`로 바로 깨운다. 큐를 위한 별도 인프라는 쓰지 않는다.
 
+한 줄이 작업 하나다. 하나의 일(`trigger`)이 여러 작업(`job`)을 만들고, 작업마다 따로 재시도한다.
+작업이 콘텐츠를 바꾸면(요약, 변형본) 같은 트랜잭션에서 다음 작업을 남긴다. Directus 가져오기도 다른 쓰기와 똑같이 남긴다.
+
+일의 종류: `post.published`, `post.updated`, `post.deleted`, `media.uploaded`, `site.changed`. 외부 웹훅은 이것을 구독한다.
 작업 종류: `summary.generate`, `media.variants`, `cache.purge`(Cloudflare URL purge, web의 웹훅), `indexnow.ping`, `webhook.deliver`(외부 자동화용 일반 웹훅).
 
 ### 2.5 LLM 요약
@@ -102,26 +110,31 @@ blogd에 내장한다.
 
 ```
 blogs(id, slug, title, description, public_url, settings jsonb)
-users(id, dex_subject, email, nickname, avatar_media_id)
+users(id, dex_subject, email, nickname, avatar_key)
 memberships(blog_id, user_id, role)               -- owner | editor | author
 posts(id, blog_id, number, slug, title, summary, summary_source, status,
       content_md, content_html, toc jsonb, reading_minutes, content_hash,
-      cover_media_id, published_at, updated_at, search_text)
-post_revisions(post_id, rev, content_md, created_by, created_at)
+      author_id, category_id, series_id, series_position,
+      cover_media_id, published_at, updated_at, search_text)  -- status: draft | published | deleted
+post_revisions(blog_id, post_id, rev, content_md, created_by, created_at)
 categories(id, blog_id, parent_id, slug, name, icon, sort)
 tags(id, blog_id, slug, name)
 series(id, blog_id, slug, name, description, icon, cover_media_id)
-post_categories, post_tags, series_posts(series_id, post_id, position)
+post_tags(blog_id, post_id, tag_id)
 navigations(id, blog_id, parent_id, label, url, icon, sort)
 media(id, blog_id, bucket, key, mime, width, height, variants jsonb, alt)
-outbox(id, blog_id, kind, payload jsonb, attempts, run_after, created_at, done_at)
+outbox(id, blog_id, trigger, job, payload jsonb, attempts, run_after, created_at, done_at)
 webhooks(blog_id, url, secret_ref, events)
 redirects(blog_id, from_path, to_path)
-legacy_ids(entity, id, directus_id)               -- 이전 검증용, 팀 이전 뒤 삭제
+legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검증용, 팀 이전 뒤 삭제
 ```
 
+- 다른 블로그의 것을 참조할 수 없게 `(blog_id, id)` 복합 외래 키를 쓴다.
+- 읽기 API는 공개 필드만 고른 응답을 준다. `dex_subject`, `search_text` 같은 내부 값과 초안은 나가지 않는다.
 - 모든 블로그 테이블에 `blog_id`, 모든 쿼리가 `blog_id`로 거른다.
-- 글 번호 `number`는 블로그 안에서만 증가한다. 공개 URL `/posts/{number}-{slug}`는 지금과 같다.
+- 글은 카테고리 1개(필수), 시리즈 0~1개를 가진다. 글이 있는 카테고리는 지울 수 없다.
+- 지운 글은 행을 남기고 `status`로 구분한다. `published_at`이 있으면 410, 없으면 404다.
+- 글 번호 `number`는 블로그 안에서만 증가하고 다시 쓰지 않는다. 공개 URL `/posts/{number}-{slug}`는 지금과 같다.
 
 ---
 
