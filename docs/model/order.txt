@@ -5,3 +5,4 @@ content.sysml
 interfaces.sysml
 blog-system.sysml
 satisfaction.sysml
+behavior.sysml
