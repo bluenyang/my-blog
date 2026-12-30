@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    name: Detect
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.files.outputs.go }}
+      web: ${{ steps.files.outputs.web }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: files
+        run: |
+          echo "go=$([ -f apps/server/go.mod ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "web=$([ -f apps/web/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  js:
+    name: Lint and format (JS, docs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm fmt:check
+
+  go:
+    name: Lint and format (Go)
+    needs: detect
+    if: needs.detect.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16
+          working-directory: apps/server
+      - name: Format check
+        working-directory: apps/server
+        run: |
+          diff="$(golangci-lint fmt --diff)"
+          if [ -n "$diff" ]; then echo "$diff"; exit 1; fi
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: trufflesecurity/trufflehog@v3.101.0
+        with:
+          extra_args: --results=verified,unknown
+
+  test:
+    name: Test
+    needs: [detect, js, go]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Script tests
+        run: bash test/script/run.sh
+      - uses: actions/setup-go@v7
+        if: needs.detect.outputs.go == 'true'
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.sum
+      - name: Go unit tests
+        if: needs.detect.outputs.go == 'true'
+        working-directory: apps/server
+        run: go test -race ./...
+      - uses: pnpm/action-setup@v6
+        if: needs.detect.outputs.web == 'true'
+      - uses: actions/setup-node@v7
+        if: needs.detect.outputs.web == 'true'
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Web check and build
+        if: needs.detect.outputs.web == 'true'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter ./apps/web check
+          pnpm --filter ./apps/web build
