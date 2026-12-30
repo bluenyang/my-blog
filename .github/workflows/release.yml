@@ -1,0 +1,141 @@
+name: Release
+
+# 사람이 직접 실행하거나, 지시를 받았을 때 gh로 시작한다:
+#   gh workflow run release.yml -f bump=minor -f dryrun=true
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 올릴 자리 (version을 주면 무시)
+        type: choice
+        options: [patch, minor, major, rc]
+        default: patch
+      version:
+        description: 버전을 직접 지정 (예 1.2.0, 비우면 bump로 계산)
+        type: string
+        required: false
+      suffix:
+        description: 버전 끝에 붙일 접미사 (예 beta.1)
+        type: string
+        required: false
+      dryrun:
+        description: 이미지 push, 태그, 릴리스를 만들지 않고 확인만
+        type: boolean
+        default: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+      prerelease: ${{ steps.next.outputs.prerelease }}
+      previous: ${{ steps.next.outputs.previous }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: next
+        env:
+          BUMP: ${{ inputs.bump }}
+          VERSION: ${{ inputs.version }}
+          SUFFIX: ${{ inputs.suffix }}
+        run: bash script/next-version.sh "$BUMP" "$VERSION" "$SUFFIX" | tee -a "$GITHUB_OUTPUT"
+      - name: Tag must not exist
+        env:
+          TAG: ${{ steps.next.outputs.tag }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::tag $TAG already exists"; exit 1
+          fi
+      - name: Summary
+        env:
+          TAG: ${{ steps.next.outputs.tag }}
+          PREVIOUS: ${{ steps.next.outputs.previous }}
+          DRYRUN: ${{ inputs.dryrun }}
+        run: echo "### $PREVIOUS → $TAG (dryrun=$DRYRUN)" >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    name: Image (${{ matrix.app }})
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        app: [server, web]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Image name
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${GITHUB_REPOSITORY#*/}-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: ${{ !inputs.dryrun }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.name.outputs.image }}
+          tags: |
+            type=raw,value=${{ needs.version.outputs.tag }}
+            type=raw,value=latest,enable=${{ needs.version.outputs.prerelease == 'false' }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.version.outputs.version }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Containerfile
+          platforms: linux/amd64,linux/arm64
+          push: ${{ !inputs.dryrun }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ needs.version.outputs.version }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+  release:
+    name: Tag and draft release
+    needs: [version, images]
+    if: ${{ !inputs.dryrun }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.version.outputs.tag }}
+          PREVIOUS: ${{ needs.version.outputs.previous }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          args=(--draft --verify-tag --generate-notes --title "$TAG")
+          [ "$PREVIOUS" != "v0.0.0" ] && git rev-parse -q --verify "refs/tags/$PREVIOUS" >/dev/null && args+=(--notes-start-tag "$PREVIOUS")
+          [ "$PRERELEASE" = "true" ] && args+=(--prerelease)
+          gh release create "$TAG" "${args[@]}"
