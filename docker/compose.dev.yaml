@@ -1,0 +1,83 @@
+# 로컬 개발용 덮어쓰기. compose.yaml 위에 겹친다.
+#
+# 의존 서비스만 (server와 web은 로컬 프로세스로 띄운다, 권장):
+#   docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up -d postgres s3
+# 전부 컨테이너로 (느리다):
+#   docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up --build
+
+services:
+  server:
+    image: bluenyang-blog-server:dev
+    build:
+      context: ..
+      dockerfile: apps/server/Containerfile
+    environment:
+      BLOGD_DATABASE_URL: postgres://blogd:blogd@postgres:5432/blogd?sslmode=disable # trufflehog:ignore (dev only)
+      BLOGD_S3_ENDPOINT: http://s3:9000
+      BLOGD_S3_ACCESS_KEY: blogd-dev
+      BLOGD_S3_SECRET_KEY: blogd-dev-secret
+      BLOGD_S3_BUCKET: blog-media
+      BLOGD_PUBLIC_MEDIA_URL: http://localhost:59000/blog-media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      s3:
+        condition: service_started
+    ports: ['127.0.0.1:8080:8080']
+
+  web:
+    image: bluenyang-blog-web:dev
+    build:
+      context: ..
+      dockerfile: apps/web/Containerfile
+    environment:
+      PUBLIC_SITE_URL: http://localhost:8910
+    ports: ['127.0.0.1:4321:4321']
+
+  gateway:
+    environment:
+      GATEWAY_ALLOW: '0.0.0.0/0 ::/0'
+    ports: !override
+      - '127.0.0.1:8910:8910'
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: blogd
+      POSTGRES_PASSWORD: blogd
+      POSTGRES_DB: blogd
+    ports: ['127.0.0.1:55432:5432']
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U blogd -d blogd']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data]
+
+  # S3 호환 저장소. 홈랩은 MinIO를 쓰지만 라이선스가 필요해 로컬은 RustFS로 대신한다.
+  s3:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: blogd-dev
+      RUSTFS_SECRET_KEY: blogd-dev-secret
+      RUSTFS_CONSOLE_ENABLE: 'true'
+    ports:
+      - '127.0.0.1:59000:9000'
+      - '127.0.0.1:59001:9001'
+    volumes:
+      - s3:/data
+    networks: [storage]
+
+networks:
+  data:
+    external: false
+    name: bluenyang-blog-dev-data
+  storage:
+    external: false
+    name: bluenyang-blog-dev-storage
+
+volumes:
+  postgres: {}
+  s3: {}
