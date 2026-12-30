@@ -1,0 +1,8 @@
+# 모든 변경의 기본 리뷰어
+* @bluenyang
+
+# 계약과 배포는 반드시 소유자가 본다
+/apps/server/api/   @bluenyang
+/.github/           @bluenyang
+/docker/            @bluenyang
+/AGENTS.md          @bluenyang
