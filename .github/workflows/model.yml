@@ -1,0 +1,46 @@
+name: Model
+
+# 모델이나 모델 도구가 바뀐 때만 돈다. 필수 검사로 지정하면 다른 PR이 대기 상태로 남으니 지정하지 않는다.
+on:
+  push:
+    branches: [master]
+    paths: &paths
+      - docs/model/**
+      - script/model.sh
+      - script/model/**
+      - test/script/model.sh
+      - test/fixtures/model/**
+      - .dockerignore
+      - .github/workflows/model.yml
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check model and diagrams
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - id: tool
+        run: |
+          image="$(script/model.sh image)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: script/model/Containerfile
+          load: true
+          tags: ${{ steps.tool.outputs.image }}
+          cache-from: type=gha,scope=model
+          cache-to: type=gha,mode=max,scope=model
+      - run: script/model.sh check
+      - run: script/model.sh render --check
+      - run: bash test/script/model.sh
