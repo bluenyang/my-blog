@@ -1,0 +1,2 @@
+# 그릴 그림: <파일 이름> <보기 종류> <요소>
+# 보기 종류: TREE, INTERCONNECTION, STATE, ACTION, SEQUENCE 등 (파일럿 구현의 %viz)
