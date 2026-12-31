@@ -18,7 +18,7 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와, 여러 블로그가 함께 쓰는 �
 ```
 apps/server/        Go 서버 blogd. 콘텐츠 저장, 저장 시 렌더링, 읽기/관리 API, 작업자
   api/openapi.yaml  읽기 API 계약 (원본)
-apps/web/           BlueNyang 블로그 (Astro SSR)
+apps/web/           BlueNyang 블로그 (Astro, 미리 만들어 Cloudflare Workers에 배포)
 packages/           다른 블로그가 blogd를 쓰기 위한 adapter (클라이언트, 프레임워크 연동)
 docker/             compose.yaml(배포), compose.dev.yaml(로컬 덮어쓰기), compose.example.yaml(설치 예시)
 docs/               ARCHITECTURE, INSTALLATION, DECISIONS, design/, model/(SysML v2), public/(외부 공개 문서)
@@ -115,13 +115,13 @@ Conventional Commits. 제목은 소문자로 시작하고 명령형, 마침표 �
 ### 5.3 읽기 경로
 
 - 마크다운 렌더링, 하이라이트, 목차, 읽는 시간, 검색 색인, 이미지 변형은 **저장/업로드 시점에** 한다.
-- 공개 요청은 LLM, Cloudflare, Directus 같은 외부 서비스를 부르지 않는다.
+- 공개 요청은 LLM, Cloudflare API, Directus 같은 외부 서비스를 부르지 않는다.
 - 공개 엔드포인트 하나는 고정된 적은 수의 쿼리로 끝난다. N+1 금지.
 
 ### 5.4 쓰기와 후속 작업
 
 - 글과 미디어를 바꾸는 모든 경로는 **같은 트랜잭션에서** `outbox`에 이벤트를 남긴다.
-- 요약, purge, IndexNow, 웹훅 전달은 작업자만 한다. 요청 처리 중에 직접 부르지 않는다.
+- 요약, 사이트 빌드 요청, IndexNow, 웹훅 전달은 작업자만 한다. 요청 처리 중에 직접 부르지 않는다.
 - 작업은 여러 번 실행돼도 결과가 같아야 한다(재시도되기 때문이다).
 
 ### 5.5 본문 HTML
@@ -152,7 +152,7 @@ Conventional Commits. 제목은 소문자로 시작하고 명령형, 마침표 �
 
 ### 6.2 web (Astro)
 
-- SSR(node 어댑터). 클라이언트 JS는 검색 팔레트처럼 꼭 필요한 곳의 아일랜드만.
+- 페이지는 빌드할 때 만든다(prerender). 요청 때 처리하는 것은 검색과 파일이 없는 글 URL의 301, 404, 410뿐이다. 클라이언트 JS는 검색 팔레트처럼 꼭 필요한 곳의 아일랜드만.
 - 린트와 포맷은 OXC(`oxlint`, `oxfmt`). ESLint, Prettier를 들이지 않는다. 린트 에러는 끄지 말고 고친다.
 - 파일과 디렉터리 이름은 kebab-case. 프레임워크가 요구하는 이름(`[slug].astro` 등)은 예외.
 - 스타일은 bluenyang 토큰과 `bn-*` 부품만 쓴다. 색 hex를 쓰지 않는다. 부품의 높이, 패딩, 반경, 굵기, 포커스 링을 페이지에서 고치지 않는다.

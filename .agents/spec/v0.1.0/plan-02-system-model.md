@@ -12,6 +12,7 @@ ARCHITECTURE.md의 설계를 SysML v2로 옮기면서 빈 곳과 모순을 찾�
 
 - `docs/model/*.sysml`, `docs/model/order.txt`, `docs/model/views.txt`, `docs/model/diagrams/*.svg`, `docs/model/README.md`
 - `test/script/`, `test/fixtures/`(요구사항 연결 검사)
+- D41, D42(web을 Cloudflare로, 홈랩 사이트 빌더): 구현 중에 사용자가 정한 배포 구조. 모델, ARCHITECTURE, AGENTS.md, ROADMAP, 구성도(`docs/diagrams/`)에 반영한다
 - `script/model/Model.java`: 실제 모델을 그리며 드러난 문제만(배치 스타일, 한글, 요소 한도 초과를 실패로, 첫 오류에서 멈춤)
 - 모델과 어긋난 곳에 한해 `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`
 
@@ -21,7 +22,7 @@ ARCHITECTURE.md의 설계를 SysML v2로 옮기면서 빈 곳과 모순을 찾�
 
 - [x] `docs(model): add requirements` `BlogRequirements`
 - [x] `docs(model): add content structure` `BlogContent`: 엔티티, 관계의 개수, 블로그 소속
-- [x] `docs(model): add interfaces` `BlogInterfaces`: `/v1`, `/admin/v1`, purge 웹훅, S3, OIDC, Directus
+- [x] `docs(model): add interfaces` `BlogInterfaces`: `/v1`, `/admin/v1`, 사이트 빌드, S3, OIDC, Directus
 - [x] `docs(model): add system composition` `BlogSystem`: 구성, 연결, `satisfy`
 - [x] `docs(model): add behavior and states` `BlogBehavior`: 읽기, 검색, 발행, 가져오기, 글과 outbox 상태
 - [x] `test(script): require every requirement to be satisfied`

@@ -13,6 +13,8 @@
 - 사용자의 모델 승인
 - v1.1.0 spec에 넣을 테스트: 되살리기와 완전 삭제의 경합, 되살렸다가 다시 지운 글, `restore_until` 직전과 직후, 작업자가 늦은 경우, 되돌린 글을 지웠다 되살리면 초안으로 돌아가는지, 예전 slug와 `.md` URL의 상태와 캐시
 - v1.1.0에서 정할 것: 완전히 지운 글만 쓰던 이미지를 언제 지울지
+- v0.3.0에서 고칠 것(D41, D42): `apps/web/Containerfile`, `docker/compose*.yaml`의 web, release 워크플로의 web 이미지. 지금은 이전 설계(SSR 컨테이너)다
+- v0.3.0 spec에 넣을 테스트: 콘텐츠를 받은 직후 들어온 변경, 배포 응답이 유실된 재시도, IndexNow 중복, 홈랩을 끈 채 예전 slug와 `.md`의 200/301/404/410, 배포 실패 중에 내린 글
 - plan 03: 화면 명세. 화면의 데이터는 `BlogInterfaces`의 `Public*`, `PostSummary`, `PostDetail`, `SiteResponse`와 대조한다
 
 ## 막힌 곳, 주의할 점

@@ -54,18 +54,18 @@ docker compose pull && docker compose up -d
 
 `docker/.env.example`이 원본이다. 변수를 추가하면 이 표도 고친다.
 
-| 변수                                                      | 쓰는 곳 | 설명                                                        |
-| --------------------------------------------------------- | ------- | ----------------------------------------------------------- |
-| `IMAGE_TAG`                                               | compose | 배포할 이미지 태그 (`v0.2.0`, `latest`)                     |
-| `GATEWAY_BIND`, `GATEWAY_PORT`                            | compose | 스테이징 gateway가 묶일 주소와 포트 (기본 `127.0.0.1:8910`) |
-| `GATEWAY_ALLOW`                                           | gateway | 접근을 허용할 대역 (기본 `10.73.0.0/16`)                    |
-| `DATA_NETWORK`, `STORAGE_NETWORK`                         | compose | Postgres, MinIO가 있는 외부 네트워크 이름                   |
-| `BLOGD_HTTP_ADDR`                                         | server  | 듣는 주소 (기본 `:8080`)                                    |
-| `BLOGD_DATABASE_URL`                                      | server  | PostgreSQL 접속 문자열                                      |
-| `BLOGD_S3_ENDPOINT`, `BLOGD_S3_REGION`, `BLOGD_S3_BUCKET` | server  | 미디어 저장소                                               |
-| `BLOGD_S3_ACCESS_KEY`, `BLOGD_S3_SECRET_KEY`              | server  | 미디어 저장소 자격 증명                                     |
-| `BLOGD_PUBLIC_MEDIA_URL`                                  | server  | 공개 응답에 쓰는 미디어 URL 접두사                          |
-| `BLOGD_DIRECTUS_URL`, `BLOGD_DIRECTUS_TOKEN`              | server  | `blogd import directus` 전용                                |
-| `BLOG_SLUG`                                               | web     | 이 web이 보여줄 블로그                                      |
-| `BLOGD_URL`                                               | web     | web이 부르는 blogd 주소 (내부 네트워크)                     |
-| `PUBLIC_SITE_URL`                                         | web     | canonical, sitemap의 기준 URL                               |
+| 변수                                                      | 쓰는 곳          | 설명                                                                                                          |
+| --------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `IMAGE_TAG`                                               | compose          | 배포할 이미지 태그 (`v0.2.0`, `latest`)                                                                       |
+| `GATEWAY_BIND`, `GATEWAY_PORT`                            | compose          | 스테이징 gateway가 묶일 주소와 포트 (기본 `127.0.0.1:8910`)                                                   |
+| `GATEWAY_ALLOW`                                           | gateway          | 접근을 허용할 대역 (기본 `10.73.0.0/16`)                                                                      |
+| `DATA_NETWORK`, `STORAGE_NETWORK`                         | compose          | Postgres, MinIO가 있는 외부 네트워크 이름                                                                     |
+| `BLOGD_HTTP_ADDR`                                         | server           | 듣는 주소 (기본 `:8080`)                                                                                      |
+| `BLOGD_DATABASE_URL`                                      | server           | PostgreSQL 접속 문자열                                                                                        |
+| `BLOGD_S3_ENDPOINT`, `BLOGD_S3_REGION`, `BLOGD_S3_BUCKET` | server           | 미디어 저장소                                                                                                 |
+| `BLOGD_S3_ACCESS_KEY`, `BLOGD_S3_SECRET_KEY`              | server           | 미디어 저장소 자격 증명                                                                                       |
+| `BLOGD_PUBLIC_MEDIA_URL`                                  | server           | 공개 응답에 쓰는 미디어 URL 접두사                                                                            |
+| `BLOGD_DIRECTUS_URL`, `BLOGD_DIRECTUS_TOKEN`              | server           | `blogd import directus` 전용                                                                                  |
+| `BLOG_SLUG`                                               | web              | 이 web이 보여줄 블로그                                                                                        |
+| `BLOGD_URL`                                               | web, 사이트 빌더 | 부르는 blogd 주소. 빌더와 스테이징은 내부 네트워크, 운영 web(Workers)의 검색은 `https://blogapi.bluenyang.kr` |
+| `PUBLIC_SITE_URL`                                         | web              | canonical, sitemap의 기준 URL                                                                                 |
