@@ -62,6 +62,9 @@ check "unknown field is found" 1 "$(node "$root/test/script/screens.mjs" "$broke
 printf '`Post.contentMd`\n' > "$broken/a.md"
 check "internal data is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
 # shellcheck disable=SC2016
+printf '`PostListResponse.totalCount`\n' > "$broken/a.md"
+check "data outside the snapshot is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
+# shellcheck disable=SC2016
 printf '`PostDetail.title`\n' > "$broken/a.md"
 check "inherited field is accepted" 0 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
 rm -rf "$broken"

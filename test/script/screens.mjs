@@ -28,9 +28,10 @@ const items = new Map([
   ...readItems(path.join(root, 'docs/model/content.sysml')),
   ...readItems(path.join(root, 'docs/model/interfaces.sysml')),
 ]);
-// 화면이 써도 되는 것. 내부 항목(Post, Blog 등)을 쓰면 공개 응답에 없는 데이터를 기대하는 것이다
+// 화면이 써도 되는 것: SiteSnapshot으로 닿는 항목과 빌드가 만드는 검색 파일.
+// 내부 항목(Post, Blog 등)이나 다른 응답(PostListResponse)은 빌드할 때 받지 않는다
 const allowed =
-  /^(Public\w+|PostSummary|PostDetail|PostListResponse|SiteResponse|SiteSnapshot|SearchEntry|TocEntry)$/;
+  /^(Public\w+|PostSummary|PostDetail|SiteResponse|SiteSnapshot|SearchEntry|TocEntry)$/;
 
 function hasField(name, field) {
   for (let item = items.get(name); item; item = items.get(item.parent)) {

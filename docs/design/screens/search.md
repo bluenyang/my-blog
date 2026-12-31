@@ -3,18 +3,18 @@
 - 주소 `/search?q={검색어}`, 시안 `#search/{검색어}`
 - 부품: List, SearchField, EmptyState, Button
 
-페이지는 하나만 미리 만들고, 결과는 브라우저가 검색 파일에서 찾아 채운다. 본문이 아니라 검색 결과이고 색인하지 않으므로 "첫 HTML에 본문" 규칙의 대상이 아니다.
+페이지는 하나만 미리 만들고, 결과는 브라우저가 검색 파일에서 찾아 채운다. AGENTS.md 5.6에 적은 대로 "첫 HTML에 본문" 규칙의 유일한 예외다. 첫 HTML에는 공통 골격, 제목 "검색", 검색 칸, JS가 없을 때의 안내가 들어 있다.
 
 ## 데이터
 
-- 검색 파일: `SearchEntry.title`, `SearchEntry.url`, `SearchEntry.kind`, `SearchEntry.text`
+- 검색 파일: `SearchEntry.title`, `SearchEntry.url`, `SearchEntry.kind`, `SearchEntry.summary`, `SearchEntry.keywords`
 - 제목, 요약, 카테고리, 태그, 시리즈 이름에서 찾는다. 본문은 찾지 않는다(D43).
 - 검색 규칙은 [검색 팔레트](shell.md)와 같다.
 
 ## 배치
 
 - 제목은 `“{검색어}” 검색 결과`, 아래에 결과 수.
-- 글만 최신순으로 모두 보인다. 쪽을 나누지 않는다.
+- 글만 파일에 담긴 순서(최신순)로 모두 보인다. 쪽을 나누지 않는다. 요약이 없는 글은 제목만 보인다.
 - 한 줄에는 제목과 요약만 보인다. 시안의 목록보다 간단하지만 검색 파일을 작게 유지한다.
 
 ## 상태
@@ -34,7 +34,7 @@
 
 ## SEO
 
-`noindex, follow`. canonical은 `/search`. `robots.txt`에서 막지 않는다. 막으면 수집기가 `noindex`를 읽지 못한다.
+`noindex, follow`. 설명은 "블로그의 글을 제목, 요약, 태그로 찾습니다." canonical은 `/search`. JSON-LD는 `WebPage`. `robots.txt`에서 막지 않는다. 막으면 수집기가 `noindex`를 읽지 못한다.
 
 ## JS가 없으면
 

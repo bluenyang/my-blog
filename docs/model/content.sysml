@@ -134,7 +134,9 @@ package BlogContent {
     }
     ref item category : Category [1];
     ref item series : Series [0..1];
-    attribute seriesPosition : Positive [0..1];
+    attribute seriesPosition : Positive [0..1] {
+      doc /* series가 있으면 반드시 있고, 시리즈 안에서 겹치지 않는다. 비워 보내면 blogd가 맨 뒤 번호를 준다. */
+    }
     ref item tags : Tag [0..*];
     ref item cover : Media [0..1];
     assert constraint sameBlog {

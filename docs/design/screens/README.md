@@ -30,6 +30,7 @@ v0.3.0에서 만들 BlueNyang web의 화면이다. 모양의 기준은 [시안](
 | canonical  | 자기 주소(쿼리 없음). 한글 slug는 퍼센트 인코딩                                                                                      |
 | OG         | `og:title`, `og:description`, `og:url`, `og:image`, `og:type`, `og:locale=ko_KR`, `og:site_name`, `twitter:card=summary_large_image` |
 | `og:image` | 글에 대표 이미지가 있으면 그것, 없으면 기본 이미지                                                                                   |
+| 설명       | 화면마다 적은 것. 글에 요약이 없으면 본문 앞부분 150자에서 태그를 뺀 글자                                                            |
 | 피드       | `<link rel="alternate">`로 RSS와 JSON Feed                                                                                           |
 
 ## 주소
@@ -38,7 +39,7 @@ v0.3.0에서 만들 BlueNyang web의 화면이다. 모양의 기준은 [시안](
 | --------------- | -------------------------------------------------------------------- | ----------------------- | ------- | ----------------------------------------------------------------------------- |
 | 홈              | `/`                                                                  | O                       | O       | 같다                                                                          |
 | 전체 글         | `/posts`                                                             | O                       | O       | 같다                                                                          |
-| 전체 글 2쪽부터 | `/posts/page/{n}`                                                    | noindex, follow         | X       | `/posts?page={n}`에서 JS로 옮긴다                                             |
+| 전체 글 2쪽부터 | `/posts/page/{n}`                                                    | noindex, follow         | X       | 아래 "예전 쪽 번호"                                                           |
 | 글              | `/posts/{number}-{slug}`                                             | O                       | O       | 같다. slug가 틀리거나 없으면 301                                              |
 | 글 원문         | `/posts/{number}-{slug}.md`                                          | noindex(`X-Robots-Tag`) | X       | 새로 생김                                                                     |
 | 카테고리        | `/categories/{slug}`, `/categories/{slug}/page/{n}`                  | noindex, follow         | X       | 같다                                                                          |
@@ -51,18 +52,35 @@ v0.3.0에서 만들 BlueNyang web의 화면이다. 모양의 기준은 [시안](
 | 없는 주소       | -                                                                    | 404                     | X       | 없는 카테고리와 태그는 지금 200인데 404로 바뀐다                              |
 | 피드 등         | `/rss.xml`, `/feed.json`, `/sitemap.xml`, `/robots.txt`, `/llms.txt` | -                       | -       | `/feed.json`, `/llms.txt`는 새로 생김                                         |
 
+**예전 쪽 번호:** `/posts`, `/categories/{slug}`, `/tags/{slug}`, `/series/{slug}`에 `?page={n}`이 붙어 오면 JS가 같은 목록의 `/page/{n}`으로 옮긴다. `?page=1`이나 숫자가 아닌 값은 쿼리만 지운다. JS가 없으면 1쪽이 보인다.
+
 색인 여부는 기존 사이트를 따른다. 분류 화면은 글 목록이 겹칠 뿐이라 색인하지 않되 링크는 따라가게 둔다.
 
 ## 피드와 원문
 
-| 주소                     | 내용                                                                            | 데이터                                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `/rss.xml`, `/feed.json` | 최근 50편, 본문 전체. 본문 안의 주소는 절대 주소로 바꾼다. 이메일은 넣지 않는다 | `PostDetail.title`, `PostDetail.summary`, `PostDetail.contentHtml`, `PostDetail.publishedAt`, `PublicAuthor.nickname` |
-| `/sitemap.xml`           | 위 표의 O만. 글의 `lastmod`는 `updatedAt`                                       | `PostSummary.number`, `PostSummary.slug`, `PostSummary.updatedAt`                                                     |
-| `/posts/….md`            | 제목, 날짜, 원래 주소, 라이선스를 앞에 붙인 마크다운 원문                       | `PostDetail.contentMd`, `PublicLicense.code`                                                                          |
-| `/llms.txt`              | 블로그 소개와 글 목록(제목, `.md` 주소, 요약)                                   | `PublicBlog.title`, `PublicBlog.description`, `PostSummary.summary`                                                   |
+| 주소                     | 내용                                                                                                | 데이터                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `/rss.xml`, `/feed.json` | 최근 50편, 본문 전체. 본문 안의 주소는 절대 주소로 바꾼다. 이메일은 넣지 않는다                     | `PostDetail.title`, `PostDetail.summary`, `PostDetail.contentHtml`, `PostDetail.publishedAt`, `PublicAuthor.nickname` |
+| `/sitemap.xml`           | 위 표의 O만. 글의 `lastmod`는 `updatedAt`                                                           | `PostSummary.number`, `PostSummary.slug`, `PostSummary.updatedAt`                                                     |
+| `/posts/….md`            | 제목, 날짜, 원래 주소, 라이선스를 앞에 붙인 마크다운 원문. 라이선스 설정이 꺼져 있으면 그 줄을 뺀다 | `PostDetail.contentMd`, `PublicLicense.code`                                                                          |
+| `/llms.txt`              | 블로그 소개와 글 목록(제목, `.md` 주소, 요약)                                                       | `PublicBlog.title`, `PublicBlog.description`, `PostSummary.summary`                                                   |
 
 RSS의 글 식별자(`guid`)가 Directus의 것에서 글 주소로 바뀌므로, 구독 중인 리더에 최근 글이 한 번 새 글처럼 보일 수 있다.
+
+## 시안과 다르게 정한 것
+
+시안은 예시 데이터로 만든 시연이라 다음은 명세가 맞다.
+
+| 무엇                     | 시안                                    | 명세                                                |
+| ------------------------ | --------------------------------------- | --------------------------------------------------- |
+| 글 수가 같은 태그의 순서 | 최신 글에 나온 순                       | 이름순                                              |
+| 메뉴의 "전체 태그 보기"  | 없음                                    | 있음. 태그가 198개라 일부만 보이기 때문             |
+| 메뉴의 링크 묶음         | 주소가 있는 "홈페이지" 아래에 하위 링크 | 실제 데이터대로. 주소가 없는 "GitHub" 묶음도 있다   |
+| 없는 카테고리와 태그     | 빈 검색 결과                            | 404                                                 |
+| 검색 결과 화면           | 한 글자도 찾고 쪽을 나눔                | 두 글자부터, 쪽을 나누지 않음. 줄에는 제목과 요약만 |
+| 고친 날, 410 화면        | 없음                                    | 있음                                                |
+
+디자인 시스템의 `behaviors.js`가 테마 버튼의 이름을 영어("Switch to dark theme")로 바꾼다. v0.3.0 전에 디자인 시스템에서 한국어로 고친다.
 
 ## 확인이 필요한 것
 

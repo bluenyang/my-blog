@@ -11,9 +11,9 @@
 | 메뉴의 시리즈     | `SiteResponse.seriesList`, `PublicSeries.name`, `PublicSeries.slug`, `PublicSeries.postCount`                                    |
 | 메뉴의 태그       | `SiteResponse.tags`, `PublicTag.name`, `PublicTag.slug`, `PublicTag.postCount`                                                   |
 | 메뉴의 링크       | `SiteResponse.navigation`, `PublicLink.label`, `PublicLink.url`, `PublicLink.icon`, `PublicLink.children`                        |
-| 전체 글 수        | `PostListResponse.totalCount`                                                                                                    |
+| 전체 글 수        | `SiteResponse.postCount`                                                                                                         |
 
-소셜 링크(GitHub, Instagram, 홈페이지), 프로필 그림, Footer 문구는 이 블로그의 것이므로 web 코드에 둔다. blogd에 넣지 않는다.
+소셜 링크(GitHub, Instagram, 홈페이지, RSS), 프로필 그림, Footer 문구는 이 블로그의 것이므로 web 코드에 둔다. blogd에 넣지 않는다.
 
 ## Header
 
@@ -28,15 +28,15 @@
 - 하위 항목이 있는 카테고리는 이름(링크)과 펼침 버튼을 나눈다. 지금 화면이 하위 항목이면 펼친 채로 만든다.
 - 지금 화면의 항목에 `aria-current="page"`.
 - 태그는 글이 많은 순으로 10개(Q3). 뒤에 "전체 태그 보기"를 둔다.
-- 주소가 없는 링크(예: GitHub 묶음)는 이름만 보이고 펼침 버튼으로 하위 링크를 연다.
+- 하위 링크가 있으면 이름 옆에 펼침 버튼을 둔다. 주소가 있으면 이름도 링크이고, 없으면(예: GitHub 묶음) 이름만 보인다.
 - 검색 칸은 `/search?q=`로 보내는 일반 폼이다.
 
 ## 검색 팔레트
 
 - 열기: Header의 검색 버튼, `Ctrl K` / `⌘ K`.
-- 처음 열 때 검색 파일을 한 번 받는다. 데이터는 `SearchEntry.title`, `SearchEntry.url`, `SearchEntry.kind`, `SearchEntry.text`.
+- 처음 열 때 검색 파일을 한 번 받는다. 데이터는 `SearchEntry.title`, `SearchEntry.url`, `SearchEntry.kind`, `SearchEntry.summary`, `SearchEntry.keywords`.
 - 두 글자부터, 입력을 멈추고 250ms 뒤에 찾는다. 한글을 조합하는 중에는 찾지 않는다. 대소문자는 구분하지 않는다.
-- 결과: 글, 태그, 시리즈 순으로 섞어 최대 20개. 위아래 키로 고르고 Enter로 연다. 아래에 "전체 검색 결과 보기".
+- 제목, 요약, 찾기용 낱말(`keywords`)에서 찾는다. 결과는 파일에 담긴 순서(글 최신순, 태그, 시리즈)대로 최대 20개. 위아래 키로 고르고 Enter로 연다. 아래에 "전체 검색 결과 보기".
 
 | 상태                                | 문구                                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------------------ |
