@@ -23,7 +23,7 @@ package BlogRequirements {
       doc /* AGENTS 5.3. 렌더링, 하이라이트, 목차, 읽는 시간, 검색 색인, 이미지 변형은 저장이나 업로드 때 한다. */
     }
     requirement def NoExternalCallsOnRead {
-      doc /* AGENTS 5.3. 공개 요청은 LLM, CDN, Directus 같은 외부 서비스를 부르지 않는다. */
+      doc /* AGENTS 5.3. 공개 요청은 LLM, Cloudflare API, Directus 같은 외부 서비스를 부르지 않는다. 글과 목록 페이지는 미리 만들어 두어 blogd도 부르지 않는다. */
     }
     requirement def BoundedReadQueries {
       doc /* AGENTS 5.3. 공개 엔드포인트 하나는 결과 수와 상관없이 고정된 적은 수의 쿼리로 끝난다. */

@@ -24,7 +24,7 @@ package BlogSystem {
     port db : ~SqlStore;
     port objects : ~ObjectStore;
     port llm : ~TextGeneration;
-    port cdn : ~CachePurge;
+    port siteBuild : ~SiteBuild;
     port indexNow : ~IndexNow;
     port webhooks : ~WebhookReceiver;
   }
@@ -44,9 +44,16 @@ package BlogSystem {
   }
 
   part def Web {
-    doc /* 블로그 하나의 화면. 블로그마다 따로 있고 blogd의 읽기 API만 안다. */
+    doc /* 블로그 하나의 화면. Cloudflare에서 미리 만든 파일을 내보내고, 검색과 301, 404, 410만 요청 때 처리한다. */
     port pages : PublicPages;
     port content : ~ReadApi;
+    port deploy : SiteDeploy;
+  }
+  part def SiteBuilder {
+    doc /* 홈랩에서 Astro로 페이지를 모두 만들어 web에 올린다. 운영에 배포하는 유일한 곳이고 한 대만 돈다. */
+    port build : SiteBuild;
+    port content : ~ReadApi;
+    port deploy : ~SiteDeploy;
   }
 
   // --- 이미 있거나 남이 운영하는 것 ---
@@ -68,11 +75,6 @@ package BlogSystem {
     port tokens : TokenIssuer;
     port keys : KeySet;
   }
-  part def Cdn {
-    port origin : ~PublicPages;
-    port pages : PublicPages;
-    port purge : CachePurge;
-  }
   part def LanguageModel {
     port generate : TextGeneration;
   }
@@ -83,7 +85,7 @@ package BlogSystem {
     port export : LegacyExport;
   }
   part def WebhookSubscriber {
-    doc /* 블로그가 등록한 바깥 주소. 팀 블로그의 캐시 비우기나 n8n 같은 자동화. */
+    doc /* 블로그가 등록한 바깥 주소. 팀 블로그의 다시 만들기나 n8n 같은 자동화. */
     port webhook : WebhookReceiver;
   }
   part def Gateway {
@@ -104,6 +106,7 @@ package BlogSystem {
   part blogPlatform {
     part blogd : Blogd;
     part web : Web;
+    part siteBuilder : SiteBuilder;
     part dashboard : Dashboard;
     part postgres : Database;
     part mediaStorage : MediaStorage;
@@ -111,6 +114,8 @@ package BlogSystem {
     part llm : LanguageModel;
 
     // 읽기
+    connect siteBuilder.content to blogd.publicApi.readApi;
+    connect siteBuilder.deploy to web.deploy;
     connect web.content to blogd.publicApi.readApi;
     connect blogd.publicApi.db to postgres.sql;
 
@@ -126,21 +131,19 @@ package BlogSystem {
     connect blogd.worker.db to postgres.sql;
     connect blogd.worker.objects to mediaStorage.objects;
     connect blogd.worker.llm to llm.generate;
+    connect blogd.worker.siteBuild to siteBuilder.build;
   }
 
-  // 운영: 독자는 CDN을 거치고, 글이 바뀌면 캐시를 비우고 검색엔진에 알린다
+  // 운영: 독자는 Cloudflare에 올라간 web을 바로 연다. 배포가 끝나면 검색엔진에 알린다
   part productionPlatform :> blogPlatform {
     part reader : Reader;
-    part cloudflare : Cdn;
     part searchEngines : SearchEngineNotifier;
 
-    connect reader.pages to cloudflare.pages;
-    connect cloudflare.origin to web.pages;
-    connect blogd.worker.cdn to cloudflare.purge;
+    connect reader.pages to web.pages;
     connect blogd.worker.indexNow to searchEngines.indexNow;
   }
 
-  // 스테이징: gateway만 거친다. CDN이 없고 검색엔진에 알리지 않는다
+  // 스테이징: web도 홈랩에서 띄우고 gateway만 거친다. 검색엔진에 알리지 않는다
   part stagingPlatform :> blogPlatform {
     part tester : Reader;
     part gateway : Gateway;
@@ -151,7 +154,7 @@ package BlogSystem {
     connect gateway.adminApi to blogd.managementApi.adminApi;
   }
 
-  // 바깥에서 웹훅을 받는 곳이 있을 때 (팀 블로그의 캐시 비우기, 자동화)
+  // 바깥에서 웹훅을 받는 곳이 있을 때 (팀 블로그의 다시 만들기, 자동화)
   part extendedPlatform :> productionPlatform {
     part subscribers : WebhookSubscriber [1..*];
     connect blogd.worker.webhooks to subscribers.webhook;

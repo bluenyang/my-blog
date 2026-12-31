@@ -5,23 +5,44 @@ package BlogBehavior {
   private import BlogInterfaces::*;
   private import BlogSystem::*;
 
-  // --- 읽기: 캐시가 비어 있을 때 ---
+  // --- 읽기: 홈랩을 거치지 않는다 ---
   action def ReadPost {
     in item request : PageRequest;
     out item page : Page;
 
-    action requestContent;
-    action findPost {
-      doc /* 번호로 찾고 상태로 먼저 답을 정한다. slug는 발행된 글에서만 비교한다. */
-    }
+    action findFile;
     action respond {
-      doc /* ok는 화면을 그리고, moved는 301과 Location, gone은 410, notFound는 404로 답한다. */
+      doc /* 파일이 있으면 200. 없으면 번호로 상태표를 보고 slug가 바뀌었으면 301(.md는 .md로), 지운 글은 410, 나머지는 404. */
     }
 
-    first start then requestContent;
-    first requestContent then findPost;
-    first findPost then respond;
+    first start then findFile;
+    first findFile then respond;
     first respond then done;
+  }
+
+  // --- 사이트 다시 만들기: siteBuild 작업의 내용 ---
+  action def BuildSite {
+    in item request : BuildRequest;
+    out item result : BuildResult;
+
+    action gatherRequests {
+      doc /* 몇 초 안에 온 요청은 하나로 묶는다. 빌드가 도는 중에 온 요청은 다음 빌드로 간다. */
+    }
+    action fetchContent {
+      doc /* SiteSnapshot 하나를 받는다. 그 contentVersion이 이 빌드의 버전이다. */
+    }
+    action buildPages {
+      doc /* 본문은 blogd가 이미 HTML로 만들어 두었으므로 화면에 끼우기만 한다. */
+    }
+    action deploySite {
+      doc /* 전부 성공했을 때만 바꾼다. 실패하면 이전 사이트가 그대로 남는다. 한 번에 하나만 돌아 옛 빌드가 새 빌드를 덮지 않는다. */
+    }
+
+    first start then gatherRequests;
+    first gatherRequests then fetchContent;
+    first fetchContent then buildPages;
+    first buildPages then deploySite;
+    first deploySite then done;
   }
 
   // --- 검색 팔레트: 브라우저는 web의 엔드포인트만 부른다 ---
@@ -67,7 +88,7 @@ package BlogBehavior {
     }
     action callExternal;
     action recordOutcome {
-      doc /* 끝나면 doneAt, 실패하면 attempts를 늘리고 runAfter를 미룬다. 요약이나 변형본으로 콘텐츠를 바꿨으면 그 이벤트도 함께 남긴다. */
+      doc /* 끝나면 doneAt, 실패하면 attempts를 늘리고 runAfter를 미룬다. 요약이나 변형본으로 콘텐츠를 바꿨으면 그 이벤트도, siteBuild로 deployedVersion이 올라갔을 때만 indexNowPing도 함께 남긴다. */
     }
 
     first start then claimEvent;
@@ -113,15 +134,15 @@ package BlogBehavior {
 
   // --- 누가 하는가 ---
   action readPost : ReadPost;
+  action buildSite : BuildSite;
   action searchPosts : SearchPosts;
   action savePost : SavePost;
   action runJob : RunJob;
   action purgePost : PurgePost;
   action importBlog : ImportBlog;
 
-  allocate readPost.requestContent to blogPlatform.web;
-  allocate readPost.findPost to blogPlatform.blogd.publicApi;
-  allocate readPost.respond to blogPlatform.web;
+  allocate readPost to blogPlatform.web;
+  allocate buildSite to blogPlatform.siteBuilder;
   allocate searchPosts.proxyQuery to blogPlatform.web;
   allocate searchPosts.searchIndex to blogPlatform.blogd.publicApi;
   allocate searchPosts.returnHits to blogPlatform.web;

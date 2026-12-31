@@ -37,6 +37,10 @@ package BlogContent {
     attribute description : String;
     attribute publicUrl : String;
     attribute summaryEnabled : Boolean;
+    attribute contentVersion : Natural {
+      doc /* 공개 내용이 바뀌는 트랜잭션마다 1씩 는다. 어디까지 배포됐는지 이것으로 안다. */
+    }
+    attribute deployedVersion : Natural;
     attribute nextPostNumber : Positive {
       doc /* 글을 완전히 지워도 줄지 않아 번호가 다시 쓰이지 않는다. */
     }
@@ -189,7 +193,7 @@ package BlogContent {
   enum def JobKind {
     enum summaryGenerate;
     enum mediaVariants;
-    enum cachePurge;
+    enum siteBuild;
     enum indexNowPing;
     enum webhookDeliver;
     enum postPurge;
