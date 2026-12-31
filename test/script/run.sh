@@ -67,6 +67,12 @@ check "data outside the snapshot is found" 1 "$(node "$root/test/script/screens.
 # shellcheck disable=SC2016
 printf '`PostDetail.title`\n' > "$broken/a.md"
 check "inherited field is accepted" 0 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
+# shellcheck disable=SC2016
+printf '`SiteSnapshot.posts.cover`\n' > "$broken/a.md"
+check "nested name is rejected" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
+# shellcheck disable=SC2016
+printf '`WebhookDelivery.signature`\n' > "$broken/a.md"
+check "unreachable item is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
 rm -rf "$broken"
 
 echo "passed: $pass, failed: $fail"
