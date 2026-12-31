@@ -108,6 +108,14 @@ package BlogInterfaces {
     item tags : PublicTag [0..*];
     item seriesList : PublicSeries [0..*];
     item navigation : PublicLink [0..*] ordered;
+    attribute goneNumbers : Positive [0..*] {
+      doc /* 발행했다가 지운 글의 번호. 완전히 지워 PostTombstone만 남은 것도 들어 있다. web이 blogd 없이 410으로 답하는 데 쓴다. */
+    }
+  }
+  item def SiteSnapshot :> SiteResponse {
+    doc /* 빌드에 필요한 전부. 한 시점의 것이라 페이지끼리 어긋나지 않는다. */
+    attribute contentVersion : Natural;
+    item posts : PostDetail [0..*] ordered;
   }
   port def ReadApi {
     in item request : ReadRequest;
@@ -171,11 +179,27 @@ package BlogInterfaces {
   }
 
   // --- 작업자가 부르는 바깥 ---
-  item def PurgeRequest {
-    attribute urls : String [1..*];
+  item def BuildRequest {
+    attribute blogSlug : Slug;
+    attribute contentVersion : Natural {
+      doc /* 적어도 이 버전까지 배포해 달라. 이미 배포했으면 다시 만들지 않고 바로 답한다. */
+    }
   }
-  port def CachePurge {
-    in item request : PurgeRequest;
+  item def BuildResult {
+    attribute deployedVersion : Natural {
+      doc /* 요청한 버전 이상이어야 작업이 끝난다. 작으면 다시 요청한다. */
+    }
+  }
+  port def SiteBuild {
+    doc /* 결과는 배포까지 끝난 뒤에 준다. 그래야 검색엔진에 알릴 때 새 페이지가 있다. */
+    in item request : BuildRequest;
+    out item result : BuildResult;
+  }
+  item def StaticSite {
+    doc /* 미리 만든 HTML, .md, 피드, sitemap과 글 번호별 상태표(지금 slug 또는 지워짐). */
+  }
+  port def SiteDeploy {
+    in item site : StaticSite;
   }
   item def WebhookDelivery {
     attribute deliveryId : String {

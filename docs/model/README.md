@@ -16,14 +16,14 @@ SysML v2 텍스트 표기로 쓴 시스템 설계다. intent와 spec, 테스트�
 
 ## 그림
 
-| 그림                                                                       |                                                                                                                 |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [구성과 연결](diagrams/system.svg)                                         | 환경마다 같은 부분. 운영(CDN), 스테이징(gateway), 웹훅, Directus 이전은 아래와 `blog-system.sysml`에서 확장한다 |
-| [운영](diagrams/production.svg) · [스테이징](diagrams/staging.svg)         | 공통 구성에 더해지는 부분만                                                                                     |
-| [요구사항과 맡는 요소](diagrams/satisfaction.svg)                          |                                                                                                                 |
-| [콘텐츠 구조](diagrams/content.svg)                                        |                                                                                                                 |
-| [글 저장](diagrams/save-post.svg)                                          |                                                                                                                 |
-| [글 상태](diagrams/post-states.svg) · [작업 상태](diagrams/job-states.svg) |                                                                                                                 |
+| 그림                                                                       |                                                                                                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [구성과 연결](diagrams/system.svg)                                         | 환경마다 같은 부분. 운영(독자, 검색엔진 알림), 스테이징(gateway), 웹훅, Directus 이전은 아래와 `blog-system.sysml`에서 확장한다 |
+| [운영](diagrams/production.svg) · [스테이징](diagrams/staging.svg)         | 공통 구성에 더해지는 부분만                                                                                                     |
+| [요구사항과 맡는 요소](diagrams/satisfaction.svg)                          |                                                                                                                                 |
+| [콘텐츠 구조](diagrams/content.svg)                                        |                                                                                                                                 |
+| [글 저장](diagrams/save-post.svg)                                          |                                                                                                                                 |
+| [글 상태](diagrams/post-states.svg) · [작업 상태](diagrams/job-states.svg) |                                                                                                                                 |
 
 ## 도구
 
