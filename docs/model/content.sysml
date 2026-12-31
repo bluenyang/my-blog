@@ -23,6 +23,12 @@ package BlogContent {
     enum author;
   }
 
+  enum def ChangePolicy {
+    enum allow;
+    enum shareAlike;
+    enum noDerivative;
+  }
+
   item def User {
     attribute dexSubject : String;
     attribute nickname : String;
@@ -37,6 +43,10 @@ package BlogContent {
     attribute description : String;
     attribute publicUrl : String;
     attribute summaryEnabled : Boolean;
+    attribute cclEnabled : Boolean;
+    attribute commercialUse : Boolean;
+    attribute changePolicy : ChangePolicy;
+    attribute licenseNote : String [0..1];
     attribute contentVersion : Natural {
       doc /* 공개 내용이 바뀌는 트랜잭션마다 1씩 는다. 어디까지 배포됐는지 이것으로 안다. */
     }

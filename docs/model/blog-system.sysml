@@ -44,9 +44,8 @@ package BlogSystem {
   }
 
   part def Web {
-    doc /* 블로그 하나의 화면. Cloudflare에서 미리 만든 파일을 내보내고, 검색과 301, 404, 410만 요청 때 처리한다. */
+    doc /* 블로그 하나의 화면. Cloudflare에서 미리 만든 파일을 내보내고, 파일이 없는 글 URL의 301, 404, 410만 요청 때 처리한다. blogd를 부르지 않는다. */
     port pages : PublicPages;
-    port content : ~ReadApi;
     port deploy : SiteDeploy;
   }
   part def SiteBuilder {
@@ -116,7 +115,6 @@ package BlogSystem {
     // 읽기
     connect siteBuilder.content to blogd.publicApi.readApi;
     connect siteBuilder.deploy to web.deploy;
-    connect web.content to blogd.publicApi.readApi;
     connect blogd.publicApi.db to postgres.sql;
 
     // 쓰기

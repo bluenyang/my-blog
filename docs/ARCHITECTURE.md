@@ -12,16 +12,16 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
   <img src="diagrams/architecture-light.svg" alt="독자는 Cloudflare의 web에서 미리 만든 페이지를 읽는다. 홈랩의 blogd가 글을 저장하면 사이트 빌더가 페이지를 만들어 web에 배포한다. 글은 dashboard에서 쓴다.">
 </picture>
 
-점선(검색)은 독자가 검색할 때만 생기는 요청이다. 나머지 페이지를 읽을 때는 홈랩을 거치지 않으므로, 홈랩이 꺼져 있어도 글을 읽을 수 있다.
+독자의 요청은 홈랩을 거치지 않으므로, 홈랩이 꺼져 있어도 글을 읽고 검색할 수 있다.
 홈랩으로 들어오는 요청(`blogapi.bluenyang.kr`)은 Cloudflare와 Traefik을 거친다. 본문 이미지도 홈랩의 MinIO에서 나온다(그림에는 없다). 그림은 `docs/diagrams/architecture.mjs`로 만든다.
 
-| 구성 요소             | 하는 일                                                                                                                   | 하지 않는 일                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **blogd**             | 콘텐츠 저장, 저장 시 렌더링, 읽기 API, 관리 API, 작업자(요약, 이미지 변형, 빌드 요청, IndexNow)                           | 블로그 페이지를 그리지 않는다. 디자인, 레이아웃, 문구를 모른다 |
-| **web**               | BlueNyang 블로그의 화면(Astro). Cloudflare Workers에서 미리 만든 파일을 내보내고, 검색과 301, 404, 410만 요청 때 처리한다 | 로그인, 편집. DB 접근                                          |
-| **사이트 빌더**       | 홈랩에서 Astro로 모든 페이지를 만들어 web에 배포한다                                                                      | 외부 요청을 받지 않는다. blogd의 요청만 받는다                 |
-| **croffle-dashboard** | 글 작성과 관리(기존 편집기). 팀 이전 때 blogd의 관리 API에 붙는다                                                         |                                                                |
-| **Directus**          | 이전 전까지의 원본. 이전이 끝나면 내린다                                                                                  |                                                                |
+| 구성 요소             | 하는 일                                                                                                                                 | 하지 않는 일                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **blogd**             | 콘텐츠 저장, 저장 시 렌더링, 읽기 API, 관리 API, 작업자(요약, 이미지 변형, 빌드 요청, IndexNow)                                         | 블로그 페이지를 그리지 않는다. 디자인, 레이아웃, 문구를 모른다 |
+| **web**               | BlueNyang 블로그의 화면(Astro). Cloudflare Workers에서 미리 만든 파일을 내보내고, 파일이 없는 글 URL의 301, 404, 410만 요청 때 처리한다 | 로그인, 편집. DB 접근                                          |
+| **사이트 빌더**       | 홈랩에서 Astro로 모든 페이지를 만들어 web에 배포한다                                                                                    | 외부 요청을 받지 않는다. blogd의 요청만 받는다                 |
+| **croffle-dashboard** | 글 작성과 관리(기존 편집기). 팀 이전 때 blogd의 관리 API에 붙는다                                                                       |                                                                |
+| **Directus**          | 이전 전까지의 원본. 이전이 끝나면 내린다                                                                                                |                                                                |
 
 블로그마다 디자인과 레이아웃이 완전히 다를 수 있으므로, 화면은 블로그마다 독립된 web이 맡고 blogd는 콘텐츠만 다룬다.
 
@@ -49,7 +49,7 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 - 관리 API는 **쿠키가 아니라 Bearer 토큰**을 받는다. dashboard(`dashboard.croffledev.kr`)와 API(`bluenyang.kr`)가 서로 다른 사이트라
   쿠키 세션은 브라우저의 서드파티 쿠키 차단에 걸린다. dashboard가 Dex와 직접 OIDC(Authorization Code + PKCE)를 하고,
   blogd는 Dex의 JWKS로 토큰을 검증한 뒤 `memberships`로 블로그별 권한을 확인한다.
-- 사이트 빌더는 홈랩 내부 네트워크로 blogd를 부른다. 브라우저에서 필요한 호출(검색)은 web의 서버 엔드포인트(`/api/search`)가 `blogapi.bluenyang.kr`로 대신 부른다. 그래서 읽기 API는 운영 전환 전에 공개한다.
+- 사이트 빌더는 홈랩 내부 네트워크로 blogd를 부른다. 운영 web은 blogd를 부르지 않는다. 검색은 빌드할 때 만든 검색 파일에서 브라우저가 찾는다(D43). `blogapi.bluenyang.kr`은 dashboard나 팀 블로그가 붙을 때 공개한다.
 
 ### 2.2 저장할 때 하는 일
 
@@ -147,7 +147,8 @@ legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검�
 
 ## 3. web (BlueNyang 블로그)
 
-- Astro. 글, 목록, 분류, 피드, sitemap은 **빌드할 때 모두 만들고**(prerender), 검색과 파일이 없는 글 URL만 Cloudflare Workers에서 요청 때 처리한다. 기본 JS 0. 클라이언트 아일랜드는 검색 팔레트처럼 꼭 필요한 곳만.
+- Astro. 글, 목록, 분류, 피드, sitemap은 **빌드할 때 모두 만들고**(prerender), 파일이 없는 글 URL만 Cloudflare Workers에서 요청 때 처리한다. 기본 JS 0. 클라이언트 아일랜드는 검색 팔레트처럼 꼭 필요한 곳만.
+- 화면마다의 데이터, 상태, 주소, SEO는 [화면 명세](design/screens/)에 있다.
 - UI는 bluenyang 디자인 시스템(`~/ww/design-system`에서 export)과 [시안](design/mockup/)을 따른다. 상호작용은 디자인 시스템의 `behaviors.js`(`data-bn-*`).
 
 ### 빌드와 배포
@@ -182,7 +183,7 @@ legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검�
 | `/sitemap.xml`                      | `lastmod` = 수정일. noindex 페이지 제외                 |
 | `/rss.xml`, `/feed.json`            | blogd의 피드 API로 만든다                               |
 | `/posts/{n}-{slug}.md`, `/llms.txt` | 답변 엔진용 원문과 목록                                 |
-| `robots.txt`                        | 검색 결과 페이지 disallow                               |
+| `robots.txt`                        | 막는 경로 없음. 색인하지 않을 화면은 `noindex`로 알린다 |
 
 ---
 
