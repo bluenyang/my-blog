@@ -47,7 +47,7 @@ package BlogRequirements {
 
   package Seo {
     requirement def HtmlFirst {
-      doc /* AGENTS 5.6. 공개 페이지의 첫 응답 HTML에 본문, 제목, 메타, JSON-LD가 다 있다. */
+      doc /* AGENTS 5.6. 공개 페이지의 첫 응답 HTML에 본문, 제목, 메타, JSON-LD가 다 있다. 예외는 noindex인 검색 결과 화면 하나다. */
     }
     requirement def StablePostUrl {
       doc /* AGENTS 5.6. 글 URL은 /posts/{number}-{slug}. 바뀌면 301, 발행했다가 지운 글은 410이다. */

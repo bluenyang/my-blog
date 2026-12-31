@@ -181,7 +181,7 @@ legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검�
 | HTML                                | 본문, canonical, OG, `<time datetime>`, `rel=prev/next` |
 | JSON-LD                             | `Blog`, `BlogPosting`, `BreadcrumbList`, `Person`       |
 | `/sitemap.xml`                      | `lastmod` = 수정일. noindex 페이지 제외                 |
-| `/rss.xml`, `/feed.json`            | blogd의 피드 API로 만든다                               |
+| `/rss.xml`, `/feed.json`            | 빌더가 `SiteSnapshot`으로 만든다                        |
 | `/posts/{n}-{slug}.md`, `/llms.txt` | 답변 엔진용 원문과 목록                                 |
 | `robots.txt`                        | 막는 경로 없음. 색인하지 않을 화면은 `noindex`로 알린다 |
 

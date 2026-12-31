@@ -78,7 +78,9 @@ package BlogInterfaces {
     attribute number : Positive;
     attribute slug : Slug;
     attribute title : String;
-    attribute summary : String [0..1];
+    attribute summary : String [0..1] {
+      doc /* 발행 직후 LLM이 아직 쓰지 않았으면 없다. */
+    }
     attribute publishedAt : Timestamp;
     attribute updatedAt : Timestamp;
     attribute readingMinutes : Positive;
@@ -116,6 +118,7 @@ package BlogInterfaces {
   item def SiteResponse :> ReadResponse {
     doc /* 공통 골격에 필요한 것. */
     item blogInfo : PublicBlog [1];
+    attribute postCount : Natural;
     item categories : PublicCategory [0..*];
     item tags : PublicTag [0..*];
     item seriesList : PublicSeries [0..*];
@@ -211,12 +214,13 @@ package BlogInterfaces {
     doc /* 미리 만든 HTML, .md, 피드, sitemap, 검색 파일과 글 번호별 상태표(지금 slug 또는 지워짐). */
   }
   item def SearchEntry {
-    doc /* 검색 파일의 한 줄. 글, 태그, 시리즈를 함께 담는다. */
+    doc /* 검색 파일의 한 줄. 글(최신순), 태그, 시리즈 순으로 담는다. */
     attribute title : String;
     attribute url : String;
     attribute kind : String;
-    attribute text : String {
-      doc /* 요약, 카테고리, 태그, 시리즈 이름. 본문은 넣지 않는다. */
+    attribute summary : String [0..1];
+    attribute keywords : String {
+      doc /* 화면에 보이지 않고 찾는 데만 쓴다. 카테고리, 태그, 시리즈 이름. 본문은 넣지 않는다. */
     }
   }
   port def SiteDeploy {
