@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="ko" viewBox="0 0 968 592" width="968" height="592" role="img" aria-labelledby="architecture-dark-title architecture-dark-desc" font-family="Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif">
+<title id="architecture-dark-title">BlueNyang 블로그 전체 구성</title>
+<desc id="architecture-dark-desc">독자는 Cloudflare에 올라간 web의 미리 만든 페이지를 읽는다. 홈랩의 blogd가 글을 저장하면 사이트 빌더가 Astro로 페이지를 만들어 web에 배포한다. 글은 dashboard에서 쓴다.</desc>
+<defs><marker id="architecture-dark-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0.8 L7,4 L0,7.2 Z" fill="#8a8f98"/></marker></defs>
+<rect width="968" height="592" fill="#0f1114"/>
+<rect x="240" y="48" width="248" height="136" rx="8" fill="#171a1e" stroke="#2f333a"/><text x="256" y="74" font-size="13" fill="#a7a49e" font-weight="600">Cloudflare</text>
+<rect x="240" y="224" width="712" height="352" rx="8" fill="#171a1e" stroke="#2f333a"/><text x="256" y="250" font-size="13" fill="#a7a49e" font-weight="600">홈랩</text>
+<path d="M176,128 H254" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M364,272 V162" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M536,292 H474" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M472,320 H534" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M472,128 H568 Q576,128 576,136 V270" fill="none" stroke="#8a8f98" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M648,272 V136 Q648,128 656,128 H774" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M688,304 H774" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M688,380 H724 Q732,380 732,388 V400 Q732,408 740,408 H774" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M176,396 H534" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M176,436 H774" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<path d="M100,456 V512 Q100,520 108,520 H254" fill="none" stroke="#8a8f98" stroke-width="1.4" marker-end="url(#architecture-dark-arrow)"/>
+<rect x="188" y="104" width="40" height="16" fill="#0f1114"/><text x="208" y="116" font-size="12" fill="#a7a49e" text-anchor="middle">페이지</text>
+<rect x="378" y="198" width="28" height="16" fill="#0f1114"/><text x="392" y="210" font-size="12" fill="#a7a49e" text-anchor="middle">배포</text>
+<rect x="475" y="270" width="60" height="16" fill="#171a1e"/><text x="505" y="282" font-size="12" fill="#a7a49e" text-anchor="middle">빌드 요청</text>
+<rect x="480" y="329" width="48" height="16" fill="#171a1e"/><text x="504" y="341" font-size="12" fill="#a7a49e" text-anchor="middle">글 읽기</text>
+<rect x="590" y="198" width="28" height="16" fill="#0f1114"/><text x="604" y="210" font-size="12" fill="#a7a49e" text-anchor="middle">검색</text>
+<rect x="682" y="104" width="60" height="16" fill="#0f1114"/><text x="712" y="116" font-size="12" fill="#a7a49e" text-anchor="middle">요약 요청</text>
+<rect x="184" y="372" width="48" height="16" fill="#0f1114"/><text x="208" y="384" font-size="12" fill="#a7a49e" text-anchor="middle">글 저장</text>
+<rect x="570" y="445" width="84" height="16" fill="#171a1e"/><text x="612" y="457" font-size="12" fill="#a7a49e" text-anchor="middle">이미지 올리기</text>
+<rect x="158" y="496" width="40" height="16" fill="#0f1114"/><text x="178" y="508" font-size="12" fill="#a7a49e" text-anchor="middle">로그인</text>
+<rect x="24" y="96" width="152" height="64" rx="8" fill="#1f2227" stroke="#2f333a" stroke-width="1"/><text x="100" y="125" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">독자</text><text x="100" y="145" font-size="12" fill="#a7a49e" text-anchor="middle">브라우저, 검색엔진, AI</text>
+<rect x="256" y="96" width="216" height="64" rx="8" fill="#1f2227" stroke="#8a8f98" stroke-width="1"/><text x="364" y="125" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">web</text><text x="364" y="145" font-size="12" fill="#a7a49e" text-anchor="middle">미리 만든 페이지</text>
+<rect x="776" y="96" width="160" height="64" rx="8" fill="#1f2227" stroke="#2f333a" stroke-width="1"/><text x="856" y="125" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">LLM</text><text x="856" y="145" font-size="12" fill="#a7a49e" text-anchor="middle">요약 생성</text>
+<rect x="256" y="272" width="216" height="64" rx="8" fill="#1f2227" stroke="#8a8f98" stroke-width="1"/><text x="364" y="301" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">사이트 빌더</text><text x="364" y="321" font-size="12" fill="#a7a49e" text-anchor="middle">Astro로 페이지 만들기</text>
+<rect x="536" y="272" width="152" height="144" rx="8" fill="#1d2f47" stroke="#87b7f7" stroke-width="1.6"/><text x="612" y="341" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">blogd</text><text x="612" y="361" font-size="12" fill="#a7a49e" text-anchor="middle">글 저장, API, 작업자</text>
+<rect x="776" y="272" width="160" height="64" rx="2" fill="#1f2227" stroke="#8a8f98" stroke-width="1"/><text x="856" y="301" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">PostgreSQL</text><text x="856" y="321" font-size="12" fill="#a7a49e" text-anchor="middle">글, 할 일 목록</text>
+<rect x="24" y="376" width="152" height="80" rx="8" fill="#1f2227" stroke="#2f333a" stroke-width="1"/><text x="100" y="413" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">dashboard</text><text x="100" y="433" font-size="12" fill="#a7a49e" text-anchor="middle">글 쓰는 화면</text>
+<rect x="776" y="392" width="160" height="64" rx="2" fill="#1f2227" stroke="#8a8f98" stroke-width="1"/><text x="856" y="421" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">MinIO</text><text x="856" y="441" font-size="12" fill="#a7a49e" text-anchor="middle">이미지</text>
+<rect x="256" y="488" width="216" height="64" rx="8" fill="#1f2227" stroke="#8a8f98" stroke-width="1"/><text x="364" y="517" font-size="16" fill="#eeebe5" text-anchor="middle" font-weight="600">Dex</text><text x="364" y="537" font-size="12" fill="#a7a49e" text-anchor="middle">로그인</text>
+</svg>
