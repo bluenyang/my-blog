@@ -6,16 +6,17 @@
 
 ## 구성
 
-| 경로          | 기술                               | 역할                                                                      |
-| ------------- | ---------------------------------- | ------------------------------------------------------------------------- |
-| `apps/server` | Go, PostgreSQL, S3(MinIO)          | blogd. 여러 블로그의 콘텐츠 저장, 저장 시 렌더링, 읽기/관리 API, LLM 요약 |
-| `apps/web`    | Astro SSR, bluenyang 디자인 시스템 | BlueNyang 블로그 화면                                                     |
-| `packages/`   | TypeScript                         | 다른 블로그가 blogd를 쓰기 위한 adapter                                   |
-| `docker/`     | Docker Compose                     | 로컬 의존 서비스, 스테이징과 운영 배포                                    |
+| 경로          | 기술                                               | 역할                                                                      |
+| ------------- | -------------------------------------------------- | ------------------------------------------------------------------------- |
+| `apps/server` | Go, PostgreSQL, S3(MinIO)                          | blogd. 여러 블로그의 콘텐츠 저장, 저장 시 렌더링, 읽기/관리 API, LLM 요약 |
+| `apps/web`    | Astro, Cloudflare Workers, bluenyang 디자인 시스템 | BlueNyang 블로그 화면                                                     |
+| `packages/`   | TypeScript                                         | 다른 블로그가 blogd를 쓰기 위한 adapter                                   |
+| `docker/`     | Docker Compose                                     | 로컬 의존 서비스, 스테이징과 운영 배포                                    |
 
 ```
-blog.bluenyang.kr     ─▶ web (Astro) ─▶ blogd ─▶ PostgreSQL, S3
+blog.bluenyang.kr     ─▶ web (Cloudflare, 미리 만든 페이지)
 blogapi.bluenyang.kr  ─▶ blogd ◀─ croffle-dashboard(편집기), 팀 블로그
+                          └─ 글이 바뀌면 사이트를 다시 만들어 web에 배포
 ```
 
 공개 블로그에는 로그인이 없습니다. 글은 croffle-dashboard가 blogd 관리 API로 씁니다.
