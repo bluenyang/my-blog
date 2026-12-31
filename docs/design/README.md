@@ -2,6 +2,7 @@
 
 - 디자인 시스템: **bluenyang**. 원본은 `~/ww/design-system/src/bluenyang` (README.md가 브랜드 북, DESIGN.md가 규칙).
 - 시안: [mockup/](mockup/). 레이아웃과 화면 구성의 기준이다.
+- 화면 명세: [screens/](screens/). 시안에 없는 데이터, 상태, 주소, SEO를 적는다.
 
 ## web으로 가져오기
 
