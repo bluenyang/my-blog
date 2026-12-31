@@ -9,7 +9,7 @@
 
 - 검색 파일: `SearchEntry.title`, `SearchEntry.url`, `SearchEntry.kind`, `SearchEntry.summary`, `SearchEntry.keywords`
 - 제목, 요약, 카테고리, 태그, 시리즈 이름에서 찾는다. 본문은 찾지 않는다(D43).
-- 검색 규칙은 [검색 팔레트](shell.md)와 같다.
+- 검색 규칙은 [검색 팔레트](shell.md)와 같다. 글의 찾기용 낱말에 태그와 시리즈 이름이 들어 있고 글이 없는 분류는 파일에 없으므로, 팔레트에 태그나 시리즈만 보인 검색어로도 여기에 그 글이 나온다.
 
 ## 배치
 

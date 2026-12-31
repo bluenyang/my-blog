@@ -14,7 +14,9 @@ package BlogInterfaces {
     attribute blogSlug : Slug;
     attribute path : String;
     attribute page : Positive [0..1];
-    attribute query : String [0..1];
+    attribute query : String [0..1] {
+      doc /* 본문 검색. 필요한 블로그가 생길 때 만든다. BlueNyang web은 검색 파일을 쓴다. */
+    }
   }
 
   // 공개해도 되는 필드만 있다. BlogContent의 항목을 그대로 내보내지 않는다

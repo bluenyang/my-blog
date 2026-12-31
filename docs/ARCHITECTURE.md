@@ -59,7 +59,7 @@ BlueNyang 블로그(`blog.bluenyang.kr`)와 croffle 팀 블로그가 함께 쓰�
 2. 코드 하이라이트(chroma, 클래스 모드)
 3. 제목 `id`, 목차 JSON, 읽는 시간(한국어 기준)
 4. 본문 이미지 URL을 변형본으로 바꾸고 `width`/`height`를 넣는다
-5. 검색 색인(`pg_bigm` 또는 `pg_trgm`)
+5. 검색 색인(`pg_bigm` 또는 `pg_trgm`). BlueNyang web은 쓰지 않으므로 v0.2.0에서는 만들지 않는다. 팀 블로그나 dashboard에 본문 검색이 필요해질 때 `/v1`의 `query`와 함께 만든다
 6. 같은 트랜잭션에서 outbox에 이벤트 기록(2.4)
 
 본문 HTML의 훅은 정해진 것만 쓴다: 제목 `id`, chroma 토큰 클래스, `data-callout`, 이미지 크기. 인라인 스타일과 특정 디자인 시스템의 클래스는 넣지 않는다.
@@ -174,7 +174,7 @@ legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검�
 
 ### SEO/AEO
 
-공개 페이지의 첫 응답 HTML에 본문, 메타, JSON-LD가 다 있어야 한다. Naver와 AI 수집기는 대부분 JS를 실행하지 않는다.
+공개 페이지의 첫 응답 HTML에 본문, 메타, JSON-LD가 다 있어야 한다. Naver와 AI 수집기는 대부분 JS를 실행하지 않는다. 예외는 `noindex`인 검색 결과 화면이다(D43).
 
 | 출력                                |                                                         |
 | ----------------------------------- | ------------------------------------------------------- |

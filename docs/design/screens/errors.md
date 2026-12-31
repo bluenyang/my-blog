@@ -28,7 +28,7 @@
 
 ## SEO
 
-`noindex`. canonical과 JSON-LD는 넣지 않는다. `Cache-Control: no-cache`.
+`noindex`. 제목과 설명만 넣고 canonical, OG, JSON-LD는 넣지 않는다. 가리킬 내용이 없는 화면이기 때문이다. `Cache-Control: no-cache`.
 
 ## JS가 없으면
 

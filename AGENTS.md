@@ -131,7 +131,7 @@ Conventional Commits. 제목은 소문자로 시작하고 명령형, 마침표 �
 
 ### 5.6 SEO/AEO (web)
 
-- 공개 페이지의 **첫 응답 HTML에 본문, 제목, 메타, JSON-LD가 다 있어야 한다.** 본문을 JS로 채우는 공개 페이지를 만들지 않는다. 예외는 `noindex`인 검색 결과 화면(`/search`) 하나다(DECISIONS D43).
+- 공개 페이지의 **첫 응답 HTML에 본문, 제목, 메타, JSON-LD가 다 있어야 한다.** 본문을 JS로 채우는 공개 페이지를 만들지 않는다. 예외는 `noindex`인 검색 결과 화면(`/search`) 하나다(DECISIONS D43). 404와 410은 본문이 없으므로 제목과 설명만 있으면 된다.
 - 공개 URL `/posts/{number}-{slug}`는 바꾸지 않는다. 바뀌면 blogd의 `redirects`에 301을 남긴다.
 - 페이지를 추가하면 canonical, OG, JSON-LD, sitemap 포함 여부, `noindex` 여부를 함께 정한다. 검색 결과 페이지와 스테이징은 `noindex`.
 
