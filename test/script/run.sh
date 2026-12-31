@@ -52,5 +52,19 @@ check "every requirement is satisfied" "$(defined "$root/docs/model")" "$(satisf
 check "every invariant has a requirement" "$(grep -oE '^### 5\.[0-9]+' "$root/AGENTS.md" | grep -oE '5\.[0-9]+' | sort -u)" \
   "$(grep -ohE 'AGENTS 5\.[0-9]+' "$root/docs/model/requirements.sysml" | grep -oE '5\.[0-9]+' | sort -u)"
 
+# 화면 명세가 쓰는 데이터가 모델에 있다
+check "screen data is in the model" 0 "$(node "$root/test/script/screens.mjs" >&2; echo $?)"
+broken="$(mktemp -d)"
+# shellcheck disable=SC2016 # 백틱은 마크다운이다
+printf '`PostSummary.nope`\n' > "$broken/a.md"
+check "unknown field is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
+# shellcheck disable=SC2016
+printf '`Post.contentMd`\n' > "$broken/a.md"
+check "internal data is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
+# shellcheck disable=SC2016
+printf '`PostDetail.title`\n' > "$broken/a.md"
+check "inherited field is accepted" 0 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
+rm -rf "$broken"
+
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]
