@@ -53,7 +53,6 @@ const arrows = [
   { d: 'M364,272 V162', label: '배포', lx: 392, ly: 206 },
   { d: 'M536,292 H474', label: '빌드 요청', lx: 505, ly: 278 },
   { d: 'M472,320 H534', label: '글 읽기', lx: 504, ly: 337 },
-  { d: 'M472,128 H568 Q576,128 576,136 V270', label: '검색', lx: 604, ly: 206, dashed: true },
   { d: 'M648,272 V136 Q648,128 656,128 H774', label: '요약 요청', lx: 712, ly: 112 },
   { d: 'M688,304 H774' },
   { d: 'M688,380 H724 Q732,380 732,388 V400 Q732,408 740,408 H774' },
@@ -75,7 +74,7 @@ function render(id, t) {
     text(z.x + 16, z.y + 26, 13, t.muted, z.label, 'font-weight="600"');
 
   const arrow = (a) =>
-    `<path d="${a.d}" fill="none" stroke="${t.line}" stroke-width="1.4"${a.dashed ? ' stroke-dasharray="5,4"' : ''} marker-end="url(#${id}-arrow)"/>`;
+    `<path d="${a.d}" fill="none" stroke="${t.line}" stroke-width="1.4" marker-end="url(#${id}-arrow)"/>`;
 
   const label = (a) => {
     if (!a.label) return '';

@@ -45,19 +45,19 @@ package BlogBehavior {
     first deploySite then done;
   }
 
-  // --- 검색 팔레트: 브라우저는 web의 엔드포인트만 부른다 ---
+  // --- 검색: 브라우저가 미리 만든 검색 파일에서 찾는다 ---
   action def SearchPosts {
     in attribute query : String;
-    out item response : PostListResponse;
+    out item hits : SearchEntry [0..*] ordered;
 
-    action proxyQuery;
-    action searchIndex;
-    action returnHits;
+    action loadIndex {
+      doc /* 검색을 처음 열 때 한 번만 받는다. */
+    }
+    action matchEntries;
 
-    first start then proxyQuery;
-    first proxyQuery then searchIndex;
-    first searchIndex then returnHits;
-    first returnHits then done;
+    first start then loadIndex;
+    first loadIndex then matchEntries;
+    first matchEntries then done;
   }
 
   // --- 저장: 응답은 후속 작업을 기다리지 않는다 ---
@@ -143,9 +143,7 @@ package BlogBehavior {
 
   allocate readPost to blogPlatform.web;
   allocate buildSite to blogPlatform.siteBuilder;
-  allocate searchPosts.proxyQuery to blogPlatform.web;
-  allocate searchPosts.searchIndex to blogPlatform.blogd.publicApi;
-  allocate searchPosts.returnHits to blogPlatform.web;
+  allocate searchPosts to blogPlatform.web;
   allocate savePost.verifyToken to blogPlatform.blogd.managementApi;
   allocate savePost.checkMembership to blogPlatform.blogd.managementApi;
   allocate savePost.renderContent to blogPlatform.blogd.renderer;

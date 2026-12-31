@@ -26,18 +26,29 @@ package BlogInterfaces {
     attribute alt : String;
     attribute srcset : String;
   }
+  item def PublicLicense {
+    doc /* cclEnabled일 때만 있다. code와 url은 blogd가 설정에서 정한다. */
+    attribute code : String;
+    attribute url : String;
+    attribute commercialUse : Boolean;
+    attribute changePolicy : ChangePolicy;
+    attribute note : String [0..1];
+  }
   item def PublicBlog {
     attribute slug : Slug;
     attribute title : String;
     attribute description : String;
     attribute publicUrl : String;
+    item license : PublicLicense [0..1];
   }
   item def PublicCategory {
     attribute slug : Slug;
     attribute name : String;
     attribute icon : String [0..1];
     attribute parentSlug : Slug [0..1];
-    attribute postCount : Natural;
+    attribute postCount : Natural {
+      doc /* 하위 카테고리의 글까지 센다. */
+    }
   }
   item def PublicTag {
     attribute slug : Slug;
@@ -74,6 +85,7 @@ package BlogInterfaces {
     item author : PublicAuthor [1];
     item category : PublicCategory [1];
     item series : PublicSeries [0..1];
+    attribute seriesPosition : Positive [0..1];
     item tags : PublicTag [0..*];
     item cover : PublicImage [0..1];
   }
@@ -196,7 +208,16 @@ package BlogInterfaces {
     out item result : BuildResult;
   }
   item def StaticSite {
-    doc /* 미리 만든 HTML, .md, 피드, sitemap과 글 번호별 상태표(지금 slug 또는 지워짐). */
+    doc /* 미리 만든 HTML, .md, 피드, sitemap, 검색 파일과 글 번호별 상태표(지금 slug 또는 지워짐). */
+  }
+  item def SearchEntry {
+    doc /* 검색 파일의 한 줄. 글, 태그, 시리즈를 함께 담는다. */
+    attribute title : String;
+    attribute url : String;
+    attribute kind : String;
+    attribute text : String {
+      doc /* 요약, 카테고리, 태그, 시리즈 이름. 본문은 넣지 않는다. */
+    }
   }
   port def SiteDeploy {
     in item site : StaticSite;
