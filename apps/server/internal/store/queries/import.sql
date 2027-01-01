@@ -1,8 +1,11 @@
 -- blogd import directus가 쓴다. 지금 있는 것을 모두 읽어 비교하고, 달라진 것만 쓴다.
 
--- name: LockImports :exec
--- 여러 번 함께 돌려도 차례로 쓴다.
-SELECT pg_advisory_xact_lock(hashtextextended('blogd import', 0));
+-- name: TryLockImports :one
+-- 연결이 쥐는 잠금이라 트랜잭션이 끝나도 남는다.
+SELECT pg_try_advisory_lock(hashtextextended('blogd import', 0));
+
+-- name: UnlockImports :exec
+SELECT pg_advisory_unlock(hashtextextended('blogd import', 0));
 
 -- name: FindBlog :one
 SELECT * FROM blogs WHERE slug = $1;

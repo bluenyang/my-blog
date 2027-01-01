@@ -44,9 +44,6 @@ type writer struct {
 }
 
 func (w *writer) run() error {
-	if err := w.q.LockImports(w.ctx); err != nil {
-		return fmt.Errorf("lock imports: %w", err)
-	}
 	blog, exists, err := findBlog(w.ctx, w.q, w.content.blog.Slug)
 	if err != nil {
 		return err

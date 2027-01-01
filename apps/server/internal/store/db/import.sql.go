@@ -687,18 +687,6 @@ func (q *Queries) ListTombstones(ctx context.Context, blogID int64) ([]int64, er
 	return items, nil
 }
 
-const lockImports = `-- name: LockImports :exec
-
-SELECT pg_advisory_xact_lock(hashtextextended('blogd import', 0))
-`
-
-// blogd import directus가 쓴다. 지금 있는 것을 모두 읽어 비교하고, 달라진 것만 쓴다.
-// 여러 번 함께 돌려도 차례로 쓴다.
-func (q *Queries) LockImports(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, lockImports)
-	return err
-}
-
 const nextBlogID = `-- name: NextBlogID :one
 SELECT (coalesce(pg_sequence_last_value(pg_get_serial_sequence('blogs', 'id')::regclass), 0) + 1)::bigint AS id
 `
@@ -803,6 +791,29 @@ func (q *Queries) PutLegacyID(ctx context.Context, arg PutLegacyIDParams) error 
 		arg.NavigationID,
 		arg.MediaID,
 	)
+	return err
+}
+
+const tryLockImports = `-- name: TryLockImports :one
+
+SELECT pg_try_advisory_lock(hashtextextended('blogd import', 0))
+`
+
+// blogd import directus가 쓴다. 지금 있는 것을 모두 읽어 비교하고, 달라진 것만 쓴다.
+// 연결이 쥐는 잠금이라 트랜잭션이 끝나도 남는다.
+func (q *Queries) TryLockImports(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, tryLockImports)
+	var pg_try_advisory_lock bool
+	err := row.Scan(&pg_try_advisory_lock)
+	return pg_try_advisory_lock, err
+}
+
+const unlockImports = `-- name: UnlockImports :exec
+SELECT pg_advisory_unlock(hashtextextended('blogd import', 0))
+`
+
+func (q *Queries) UnlockImports(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, unlockImports)
 	return err
 }
 

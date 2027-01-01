@@ -166,6 +166,9 @@ func TestBucketFailure(t *testing.T) {
 			t.Errorf("Run() error = %v", err)
 		}
 		f.expect(t, `SELECT slug FROM blogs UNION ALL SELECT slug FROM tags`)
+		// 쓰다 멈춘 연결이 쥐던 잠금도 풀린다
+		f.exec(t, `DROP FUNCTION slow() CASCADE`)
+		f.run(t)
 	})
 }
 

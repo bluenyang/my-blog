@@ -46,6 +46,12 @@ func (im *Importer) Run(ctx context.Context, slug string) (Report, error) {
 	if err := im.Store.Ready(ctx); err != nil {
 		return Report{}, fmt.Errorf("check database: %w", err)
 	}
+	// 원본을 읽은 뒤에 차례를 기다리면, 그 사이에 숨긴 글을 옛 원본으로 다시 공개할 수 있다
+	session, err := im.Store.BeginImport(ctx)
+	if err != nil {
+		return Report{}, err
+	}
+	defer session.Close(ctx)
 	source, err := im.Source.Content(ctx, slug)
 	if err != nil {
 		return Report{}, err
@@ -56,7 +62,7 @@ func (im *Importer) Run(ctx context.Context, slug string) (Report, error) {
 	}
 
 	library := &media.Library{Bucket: im.Bucket}
-	if library.BlogID, library.Known, err = im.knownImages(ctx, slug); err != nil {
+	if library.BlogID, library.Known, err = knownImages(ctx, session, slug); err != nil {
 		return Report{}, err
 	}
 	p := &preparer{source: im.Source, library: library, mediaURL: im.MediaURL, renderer: render.New(), content: content}
@@ -65,7 +71,7 @@ func (im *Importer) Run(ctx context.Context, slug string) (Report, error) {
 	}
 
 	var report Report
-	err = im.Store.InTx(ctx, pgx.TxOptions{}, func(tx pgx.Tx) error {
+	err = session.InTx(ctx, pgx.TxOptions{}, func(tx pgx.Tx) error {
 		w := &writer{ctx: ctx, tx: tx, q: db.New(tx), blogID: library.BlogID, content: content}
 		if err := w.run(); err != nil {
 			return err
@@ -82,8 +88,8 @@ func (im *Importer) Run(ctx context.Context, slug string) (Report, error) {
 }
 
 // knownImages는 이미지 키에 쓸 블로그 id와 이미 저장한 이미지를 읽는다.
-func (im *Importer) knownImages(ctx context.Context, slug string) (blogID int64, known map[string]media.Image, err error) {
-	err = im.Store.InTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+func knownImages(ctx context.Context, session *store.ImportSession, slug string) (blogID int64, known map[string]media.Image, err error) {
+	err = session.InTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		blog, _, err := findBlog(ctx, q, slug)
 		if err != nil {
