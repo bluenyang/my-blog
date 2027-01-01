@@ -66,6 +66,7 @@ paths:
     head:
       operationId: checkSiteSnapshot
       summary: 본문 없이 스냅샷의 ETag만 읽는다.
+      description: 바뀌었는지 볼 때 쓴다. 본문을 만들지 않으므로 200이어도 GET이 성공한다는 뜻은 아니다.
       responses:
         '200':
           description: 지금 스냅샷의 헤더. 본문은 없다.
