@@ -10,7 +10,7 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 변경 범위
 
-- `apps/server/api/openapi.yaml`, `internal/content/`, `internal/http/`, `internal/store/`(쿼리)
+- `apps/server/api/openapi.yaml`, `internal/content/`, `internal/api/`, `internal/store/`(쿼리)
 - `docs/public/api.md`, `docs/public/README.md`
 - `test/script/`(모델과 계약 비교), CI(openapi 검사)
 
