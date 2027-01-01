@@ -395,11 +395,13 @@ func removable[W, R any](w *writer, s *step[W, R], inUse map[int64]bool) (remove
 		names[id] = name
 	}
 	for _, id := range s.orphans {
-		_, imported := originals[id]
+		directusID, imported := originals[id]
 		switch {
 		case !imported:
 		case !inUse[id]:
 			remove = append(remove, id)
+		case entity == "tag" && w.content.unusedTags[directusID]:
+			// 가져올 글이 쓰지 않을 뿐 Directus에는 있다
 		default:
 			w.report.Kept = append(w.report.Kept, entity+" "+names[id])
 		}

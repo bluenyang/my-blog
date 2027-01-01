@@ -68,7 +68,7 @@ type Leftover struct {
 
 // describe는 원본을 보면 알 수 있는 것을 채운다.
 func (r *Report) describe(c *content) {
-	r.UnusedTags = c.unusedTags
+	r.UnusedTags = len(c.unusedTags)
 	// JSON에서 null 대신 빈 배열이 나가게 한다
 	r.SkippedPosts, r.EmptyAlt, r.Leftovers = []SkippedPost{}, []EmptyAlt{}, []Leftover{}
 	r.HiddenPosts = append([]int64{}, r.HiddenPosts...)

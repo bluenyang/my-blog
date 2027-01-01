@@ -15,11 +15,12 @@ import (
 // content는 DB에 쓸 수 있게 확인을 마친 내용이다. 서로는 아직 Directus의 식별자로 가리킨다.
 type content struct {
 	// blog에는 id, 콘텐츠 버전, 다음 글 번호가 없다.
-	blog        db.Blog
-	users       []directus.User
-	categories  []directus.Category // 상위가 먼저 나온다
-	tags        []directus.Tag      // 가져오는 글이 쓰는 것만
-	unusedTags  int
+	blog       db.Blog
+	users      []directus.User
+	categories []directus.Category // 상위가 먼저 나온다
+	tags       []directus.Tag      // 가져오는 글이 쓰는 것만
+	// unusedTags는 가져오는 글이 쓰지 않는 태그의 식별자다.
+	unusedTags  map[string]bool
 	series      []directus.Series
 	navigations []directus.Navigation // 상위가 먼저 나온다
 	posts       []*post
@@ -48,7 +49,7 @@ var changePolicies = map[string]string{
 
 // validate는 DB에 쓰기 전에 원본의 문제를 모두 찾는다.
 func validate(source directus.Content) (*content, []string) {
-	v := &validator{content: &content{series: source.Series}}
+	v := &validator{content: &content{series: source.Series, unusedTags: map[string]bool{}}}
 	v.blog(source)
 
 	v.content.categories = parentsFirst(v, "category", source.Categories,
@@ -79,7 +80,7 @@ func validate(source directus.Content) (*content, []string) {
 		if used[t.ID] {
 			v.content.tags = append(v.content.tags, t)
 		} else {
-			v.content.unusedTags++
+			v.content.unusedTags[t.ID] = true
 		}
 	}
 	for _, u := range source.Users {

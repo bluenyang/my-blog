@@ -343,6 +343,19 @@ func TestKeptCategoryWithNewParent(t *testing.T) {
 	}
 }
 
+// 내린 글이 쓰던 태그는 남지만 Directus에서 사라진 것은 아니다. 사라졌다고 알리면 없는 문제를 찾게 된다.
+func TestHiddenPostKeepsTagQuietly(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.source.Set("posts", "post-1", "visibility", "protected")
+	report := f.run(t)
+	f.expect(t, `SELECT slug FROM tags ORDER BY slug`, "image", "intro")
+	if len(report.Kept) != 0 {
+		t.Errorf("kept = %q, but it is still in directus", report.Kept)
+	}
+}
+
 // 사라진 글은 지우지도 고치지도 않고, 돌아오면 같은 행을 쓴다.
 func TestMissingPosts(t *testing.T) {
 	t.Parallel()
