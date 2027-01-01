@@ -4,6 +4,7 @@ package importer_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -192,4 +193,76 @@ func TestRunMovesNames(t *testing.T) {
 		t.Errorf("report = %+v", report)
 	}
 	f.expect(t, `SELECT concat_ws('|', number, status, series_position) FROM posts ORDER BY number`, "1|published|1", "2|draft")
+}
+
+func (f *fixture) exec(t *testing.T, sql string) {
+	t.Helper()
+	if _, err := f.conn.Exec(t.Context(), sql); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// 이미지 하나라도 받지 못하면 어느 글의 무엇인지 알리고 아무것도 쓰지 않는다.
+func TestRunWithoutImage(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.source.SetAsset("asset-moving", nil)
+	_, err := f.importer.Run(t.Context(), "sample")
+	problems, ok := errors.AsType[*importer.ProblemsError](err)
+	if !ok || len(problems.Problems) != 1 || !strings.Contains(problems.Problems[0], "asset-moving (post 2)") {
+		t.Errorf("Run() error = %v", err)
+	}
+	f.expect(t, `SELECT slug FROM blogs`)
+}
+
+// DB에 쓰다 실패하면 모두 되돌리고, 다시 돌리면 올려 둔 이미지를 그대로 쓴다.
+func TestRunAfterFailedWrite(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.exec(t, `CREATE FUNCTION fail() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'disk full'; END $$`)
+	f.exec(t, `CREATE TRIGGER fail BEFORE INSERT ON post_tags FOR EACH ROW EXECUTE FUNCTION fail()`)
+	if _, err := f.importer.Run(t.Context(), "sample"); err == nil || !strings.Contains(err.Error(), "disk full") {
+		t.Fatalf("Run() error = %v", err)
+	}
+	f.expect(t, `SELECT slug FROM blogs UNION ALL SELECT slug FROM posts UNION ALL SELECT nickname FROM users`)
+
+	f.exec(t, `DROP TRIGGER fail ON post_tags`)
+	if report := f.run(t); report.Uploaded != 0 || report.ContentVersion != 1 {
+		t.Errorf("report = %+v", report)
+	}
+	// 앞에서 본 id를 그대로 썼고, 다음 블로그는 다른 id를 받는다
+	f.exec(t, `INSERT INTO blogs (slug, title, description, public_url, ccl_enabled, commercial_use, change_policy)
+		VALUES ('next', 'n', '', 'https://next.example.com', false, false, 'allow')`)
+	f.expect(t, `SELECT id::text FROM blogs ORDER BY id`, "1", "2")
+}
+
+// Directus에서 사라진 분류는 지우되, 남겨 둔 글이 쓰는 것은 상위까지 남긴다.
+func TestRunRemovesUnused(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	remove := func(collection string, ids ...string) {
+		f.source.Edit(collection, func(items []directustest.Item) []directustest.Item {
+			return slices.DeleteFunc(items, func(item directustest.Item) bool { return slices.Contains(ids, item["id"].(string)) })
+		})
+	}
+	// 글을 다른 카테고리로 옮기고 원래 것은 상위와 함께 지운다. 새 카테고리가 지운 것의 slug를 쓴다
+	f.source.Edit("categories", func(items []directustest.Item) []directustest.Item {
+		return append(items, directustest.Item{"id": "category-new", "blog_id": "blog-1", "slug": "new", "name": "새 분류"})
+	})
+	moved := []any{map[string]any{"categories_id": "category-new"}}
+	f.source.Set("posts", "post-1", "categories", moved)
+	f.source.Set("posts", "post-3", "categories", moved)
+	remove("posts", "post-2")
+	remove("categories", "category-child", "category-root")
+	remove("navigations", "nav-child", "nav-root")
+	if report := f.run(t); !slices.Equal(report.Kept, []string{"category language", "category go"}) || report.Navigations.Removed != 2 {
+		t.Errorf("report = %+v", report)
+	}
+
+	f.exec(t, `DELETE FROM posts WHERE number = 2`)
+	if report := f.run(t); report.Categories.Removed != 2 || report.ContentVersion != 3 {
+		t.Errorf("report = %+v", report)
+	}
+	f.expect(t, `SELECT slug FROM categories`, "new")
 }
