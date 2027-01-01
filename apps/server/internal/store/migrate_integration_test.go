@@ -133,6 +133,39 @@ func TestMigrateUpDownUp(t *testing.T) {
 }
 
 // 여러 프로세스가 함께 올려도 모두 성공하고, 한 번만 적용된다.
+// 블로그가 이미 있어도 저마다 다른 content_epoch를 받는다.
+func TestMigrateFillsContentEpoch(t *testing.T) {
+	t.Parallel()
+	databaseURL := dbtest.New(t)
+	m := migrator(t, databaseURL)
+	pool := openPool(t, databaseURL)
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), `
+		INSERT INTO blogs (slug, title, description, public_url, ccl_enabled, commercial_use, change_policy, content_version)
+		SELECT s, s, '', 'https://example.com', false, false, 'allow', 7 FROM unnest(ARRAY['a', 'b']) AS s`); err != nil {
+		t.Fatal(err)
+	}
+	for name := ""; name != "00002_content_epoch.sql"; {
+		var err error
+		if name, err = m.Down(t.Context()); err != nil || name == "" {
+			t.Fatalf("down = %q, %v", name, err)
+		}
+	}
+	if _, err := m.Up(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var epochs, kept int
+	if err := pool.QueryRow(t.Context(), `
+		SELECT count(DISTINCT content_epoch), count(*) FILTER (WHERE content_version = 7) FROM blogs`).Scan(&epochs, &kept); err != nil {
+		t.Fatal(err)
+	}
+	if epochs != 2 || kept != 2 {
+		t.Errorf("epochs = %d, versions kept = %d, want 2 and 2", epochs, kept)
+	}
+}
+
 func TestMigrateUpConcurrently(t *testing.T) {
 	t.Parallel()
 	databaseURL := dbtest.New(t)

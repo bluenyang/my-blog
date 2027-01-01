@@ -95,7 +95,7 @@ func (c contract) validate(t *testing.T, pointer string, body []byte) error {
 func (c contract) check(t *testing.T, res response) {
 	t.Helper()
 	status := strconv.Itoa(res.status)
-	responses := c.doc["paths"].(object)["/v1/blogs/{blog}/snapshot"].(object)["get"].(object)["responses"].(object)
+	responses := c.doc["paths"].(object)["/v1/blogs/{blog}/snapshot"].(object)[strings.ToLower(res.method)].(object)["responses"].(object)
 	declared, ok := responses[status].(object)
 	if !ok {
 		t.Fatalf("status %s is not in the contract", status)
@@ -125,7 +125,7 @@ func (c contract) check(t *testing.T, res response) {
 	if media[mime] == nil {
 		t.Fatalf("%s: content type %q is not in the contract", status, mime)
 	}
-	pointer := "/paths/~1v1~1blogs~1%7Bblog%7D~1snapshot/get/responses/" + status + "/content/" + strings.ReplaceAll(mime, "/", "~1") + "/schema"
+	pointer := "/paths/~1v1~1blogs~1%7Bblog%7D~1snapshot/" + strings.ToLower(res.method) + "/responses/" + status + "/content/" + strings.ReplaceAll(mime, "/", "~1") + "/schema"
 	if err := c.validate(t, pointer, res.body); err != nil {
 		t.Errorf("%s: %v", status, err)
 	}
@@ -311,8 +311,10 @@ func TestErrorsFollowContract(t *testing.T) {
 	missing := request(t, http.MethodGet, base+"/v1/blogs/none/snapshot", "If-None-Match", "*")
 	c.check(t, missing)
 	problem(missing, http.StatusNotFound)
-	if res := request(t, http.MethodHead, base+"/v1/blogs/none/snapshot"); res.status != http.StatusNotFound || len(res.body) != 0 {
-		t.Errorf("HEAD = %d %q", res.status, res.body)
+	head := request(t, http.MethodHead, base+"/v1/blogs/none/snapshot")
+	c.check(t, head)
+	if head.status != http.StatusNotFound {
+		t.Errorf("HEAD = %d, want %d", head.status, http.StatusNotFound)
 	}
 
 	for _, slug := range []string{"%00", "a%00b", "%ff"} {
@@ -330,6 +332,14 @@ func TestErrorsFollowContract(t *testing.T) {
 	failed := request(t, http.MethodGet, base+"/v1/blogs/empty/snapshot", "Accept-Encoding", "gzip")
 	c.check(t, failed)
 	problem(failed, http.StatusInternalServerError)
+
+	// HEAD도 버전을 읽지 못하면 500이다
+	exec(t, pool, "ALTER TABLE blogs RENAME TO blogs_moved")
+	head = request(t, http.MethodHead, base+"/v1/blogs/empty/snapshot")
+	c.check(t, head)
+	if head.status != http.StatusInternalServerError {
+		t.Errorf("HEAD = %d, want %d", head.status, http.StatusInternalServerError)
+	}
 }
 
 // 검사가 헐거우면 위의 테스트가 모두 통과한다. 깊은 곳까지 막는지 본다.

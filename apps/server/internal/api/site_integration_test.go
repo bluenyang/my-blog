@@ -69,6 +69,7 @@ func serve(t *testing.T, reader api.SnapshotReader) (baseURL string) {
 }
 
 type response struct {
+	method string
 	status int
 	header http.Header
 	body   []byte
@@ -94,7 +95,7 @@ func request(t *testing.T, method, url string, headers ...string) response {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return response{res.StatusCode, res.Header, body}
+	return response{method, res.StatusCode, res.Header, body}
 }
 
 // getSnapshot은 성공한 응답만 돌려준다.

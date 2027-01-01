@@ -258,6 +258,7 @@ func TestConditionalRequests(t *testing.T) {
 func TestHeadAndEncoding(t *testing.T) {
 	t.Parallel()
 	databaseURL, _ := newDatabase(t, emptyFixture)
+	c := loadContract(t)
 	target := serve(t, newReader(t, databaseURL)) + "/v1/blogs/empty/snapshot"
 	for accept, encoding := range map[string]string{"gzip": "gzip", "gzip;q=0": "", "identity": "", "*;q=0": ""} {
 		get := request(t, http.MethodGet, target, "Accept-Encoding", accept)
@@ -265,12 +266,14 @@ func TestHeadAndEncoding(t *testing.T) {
 		if got := get.header.Get("Content-Encoding"); got != encoding || (get.body[0] == '{') != (encoding == "") {
 			t.Errorf("%s: encoding = %q, body starts with %q", accept, got, get.body[:1])
 		}
-		if head.status != http.StatusOK || len(head.body) != 0 {
-			t.Errorf("%s: HEAD = %d %q", accept, head.status, head.body)
+		c.check(t, head)
+		if head.status != http.StatusOK {
+			t.Errorf("%s: HEAD = %d", accept, head.status)
 		}
 		again := request(t, http.MethodHead, target, "If-None-Match", head.header.Get("ETag"))
-		if again.status != http.StatusNotModified || len(again.body) != 0 {
-			t.Errorf("%s: conditional HEAD = %d %q", accept, again.status, again.body)
+		c.check(t, again)
+		if again.status != http.StatusNotModified {
+			t.Errorf("%s: conditional HEAD = %d", accept, again.status)
 		}
 		for _, name := range []string{"ETag", "Cache-Control", "Vary", "Content-Type", "Content-Encoding"} {
 			if head.header.Get(name) != get.header.Get(name) {
