@@ -3,3 +3,112 @@
 //   sqlc v1.32.0
 
 package db
+
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+type Blog struct {
+	ID             int64
+	Slug           string
+	Title          string
+	Description    string
+	PublicUrl      string
+	CclEnabled     bool
+	CommercialUse  bool
+	ChangePolicy   string
+	LicenseNote    pgtype.Text
+	ContentVersion int64
+	NextPostNumber int64
+}
+
+type Category struct {
+	ID       int64
+	BlogID   int64
+	ParentID pgtype.Int8
+	Slug     string
+	Name     string
+	Icon     pgtype.Text
+	Sort     int32
+}
+
+type LegacyID struct {
+	BlogID       int64
+	Entity       string
+	DirectusID   string
+	UserID       pgtype.Int8
+	CategoryID   pgtype.Int8
+	TagID        pgtype.Int8
+	SeriesID     pgtype.Int8
+	PostID       pgtype.Int8
+	NavigationID pgtype.Int8
+	MediaID      pgtype.Int8
+}
+
+type Medium struct {
+	ID          int64
+	BlogID      int64
+	Key         string
+	ContentHash string
+	Mime        string
+	Width       int32
+	Height      int32
+	Alt         string
+	Variants    []byte
+}
+
+type Navigation struct {
+	ID       int64
+	BlogID   int64
+	ParentID pgtype.Int8
+	Label    string
+	Url      pgtype.Text
+	Icon     pgtype.Text
+	Sort     int32
+}
+
+type Post struct {
+	ID             int64
+	BlogID         int64
+	Number         int64
+	Slug           string
+	Title          string
+	Summary        pgtype.Text
+	Status         string
+	Visibility     string
+	AuthorID       int64
+	CategoryID     int64
+	SeriesID       pgtype.Int8
+	SeriesPosition pgtype.Int4
+	CoverMediaID   pgtype.Int8
+	ContentMd      string
+	ContentHtml    string
+	Toc            []byte
+	ReadingMinutes int32
+	ContentHash    string
+	PublishedAt    pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+}
+
+type Series struct {
+	ID           int64
+	BlogID       int64
+	Slug         string
+	Name         string
+	Description  string
+	Icon         pgtype.Text
+	CoverMediaID pgtype.Int8
+}
+
+type Tag struct {
+	ID     int64
+	BlogID int64
+	Slug   string
+	Name   string
+}
+
+type User struct {
+	ID        int64
+	Nickname  string
+	AvatarKey pgtype.Text
+}
