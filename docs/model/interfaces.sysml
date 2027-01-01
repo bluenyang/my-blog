@@ -126,7 +126,7 @@ package BlogInterfaces {
     item seriesList : PublicSeries [0..*];
     item navigation : PublicLink [0..*] ordered;
     attribute goneNumbers : Positive [0..*] {
-      doc /* 발행했다가 지운 글의 번호. 완전히 지워 PostTombstone만 남은 것도 들어 있다. web이 blogd 없이 410으로 답하는 데 쓴다. */
+      doc /* 발행했다가 지운 public 글의 번호. 완전히 지워 PostTombstone만 남은 것도 들어 있다. web이 blogd 없이 410으로 답하는 데 쓴다. */
     }
   }
   item def SiteSnapshot :> SiteResponse {
