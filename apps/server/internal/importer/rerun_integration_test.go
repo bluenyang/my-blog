@@ -312,6 +312,20 @@ func TestHiddenPost(t *testing.T) {
 	}
 }
 
+// 지우고 같은 번호로 다시 만든 글이 비공개면 옛 글도 내려야 한다. 내리지 않으면 Directus에서 숨긴 번호의 글이 계속 공개된다.
+func TestHiddenPostWithNewID(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.source.Set("posts", "post-2", "visibility", "protected")
+	f.source.Set("posts", "post-2", "id", "post-9")
+	report := f.run(t)
+	f.expect(t, `SELECT status FROM posts WHERE number = 2`, "draft")
+	if !slices.Equal(report.HiddenPosts, []int64{2}) {
+		t.Errorf("hidden = %v, missing = %v", report.HiddenPosts, report.MissingPosts)
+	}
+}
+
 // 사라진 글은 지우지도 고치지도 않고, 돌아오면 같은 행을 쓴다.
 func TestMissingPosts(t *testing.T) {
 	t.Parallel()

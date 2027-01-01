@@ -292,13 +292,14 @@ type leftPost struct {
 }
 
 // leftPosts는 DB에만 있는 글을 어떻게 할지 정한다. Directus에서 사라진 글은 그대로 두고 보고만 한다.
-// 사라지지 않고 공개만 그만둔 글은 계속 보이면 안 되므로 초안으로 내린다.
+// 사라지지 않고 공개만 그만둔 글은 계속 보이면 안 되므로 초안으로 내린다. 지우고 같은 번호로 다시 만들어 숨긴 글도 그렇다.
 func (w *writer) leftPosts(rows []db.Post, orphans []int64) []*leftPost {
-	hidden := map[int64]bool{}
+	hidden, hiddenNumbers := map[int64]bool{}, map[int64]bool{}
 	for _, p := range w.content.skipped {
 		if id, ok := w.legacy["post"][p.ID]; ok {
 			hidden[id] = true
 		}
+		hiddenNumbers[p.Number] = true
 	}
 	originals := w.originals("post")
 	var left []*leftPost
@@ -308,7 +309,7 @@ func (w *writer) leftPosts(rows []db.Post, orphans []int64) []*leftPost {
 		}
 		p := &leftPost{old: row, row: row}
 		_, imported := originals[row.ID]
-		if hidden[row.ID] {
+		if hidden[row.ID] || (imported && hiddenNumbers[row.Number]) {
 			if row.Status == "published" {
 				w.report.HiddenPosts = append(w.report.HiddenPosts, row.Number)
 			}
