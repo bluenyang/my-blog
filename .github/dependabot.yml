@@ -20,13 +20,12 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
-  # apps/server/go.mod가 생기는 v0.2.0에서 켠다
-  # - package-ecosystem: gomod
-  #   directory: /apps/server
-  #   schedule:
-  #     interval: weekly
-  #   commit-message:
-  #     prefix: chore
+  - package-ecosystem: gomod
+    directory: /apps/server
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
 
   # Containerfile의 베이스 이미지
   - package-ecosystem: docker

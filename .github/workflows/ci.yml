@@ -51,7 +51,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: apps/server/go.mod
-          cache-dependency-path: apps/server/go.sum
+          cache-dependency-path: apps/server/go.*
       - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.16
@@ -61,6 +61,9 @@ jobs:
         run: |
           diff="$(golangci-lint fmt --diff)"
           if [ -n "$diff" ]; then echo "$diff"; exit 1; fi
+      - name: Known vulnerabilities
+        working-directory: apps/server
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   secrets:
     name: Secret scan
@@ -86,7 +89,7 @@ jobs:
         if: needs.detect.outputs.go == 'true'
         with:
           go-version-file: apps/server/go.mod
-          cache-dependency-path: apps/server/go.sum
+          cache-dependency-path: apps/server/go.*
       - name: Go unit tests
         if: needs.detect.outputs.go == 'true'
         working-directory: apps/server
