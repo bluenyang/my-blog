@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
 	"slices"
@@ -39,8 +40,16 @@ type writer struct {
 	// changed는 밖에 보이는 것이 하나라도 달라졌는지다.
 	changed bool
 
+	// 아래는 plan이 정한다.
+	categories *step[directus.Category, db.Category]
+	tags       *step[directus.Tag, db.Tag]
+	series     *step[directus.Series, db.Series]
+	posts      *step[*post, db.Post]
+	left       []*leftPost
+	postTags   map[int64][]int64
+
 	// 앞에서 저장한 것의 id. 키는 Directus의 식별자다.
-	users, media, categories, tags, series map[string]int64
+	users, media map[string]int64
 }
 
 func (w *writer) run() error {
@@ -53,6 +62,9 @@ func (w *writer) run() error {
 		return errors.New("another blog was created while copying images, run the import again")
 	}
 	if err := w.loadLegacy(); err != nil {
+		return err
+	}
+	if err := w.plan(); err != nil {
 		return err
 	}
 	if !exists {
@@ -152,9 +164,9 @@ func (w *writer) syncUsers() error {
 			return w.q.UpdateUser(w.ctx, db.UpdateUserParams(r))
 		},
 	}
-	m := match(k, w.legacy["user"])
-	w.users = m.ids
-	w.report.Users, err = apply(w, k, m, nil)
+	s := &step[directus.User, db.User]{kind: k, matched: match(k, w.legacy["user"])}
+	w.users = s.ids
+	w.report.Users, err = s.apply(w)
 	return err
 }
 
@@ -234,52 +246,44 @@ func normalized(image media.Image) media.Image {
 	return image
 }
 
-// syncContent는 분류와 글을 쓴다. 글이 가리키는 것을 먼저 만들고, 지울 것은 글을 고친 뒤에 지운다.
-func (w *writer) syncContent() error {
+// plan은 쓰기 전에 무엇을 고치고 지우고 남길지 정한다.
+func (w *writer) plan() error {
 	posts, err := w.postKind()
 	if err != nil {
 		return err
 	}
-	matchedPosts := match(posts, w.legacy["post"])
-	left := w.leftPosts(posts.rows, matchedPosts.orphans)
-	inUse, err := w.inUse(left)
+	categories, err := w.categoryKind()
 	if err != nil {
 		return err
 	}
-	removeCategories, err := w.syncCategories(inUse.categories)
+	tags, err := w.tagKind()
 	if err != nil {
 		return err
 	}
-	removeTags, err := w.syncTags(inUse.tags)
+	series, err := w.seriesKind()
 	if err != nil {
 		return err
 	}
-	removeSeries, err := w.syncSeries(inUse.series)
+	if w.postTags, err = w.listPostTags(); err != nil {
+		return err
+	}
+	w.posts = &step[*post, db.Post]{kind: posts, matched: match(posts, w.legacy["post"])}
+	w.categories = &step[directus.Category, db.Category]{kind: categories, matched: match(categories, w.legacy["category"])}
+	w.tags = &step[directus.Tag, db.Tag]{kind: tags, matched: match(tags, w.legacy["tag"])}
+	w.series = &step[directus.Series, db.Series]{kind: series, matched: match(series, w.legacy["series"])}
+
+	w.left = w.leftPosts(posts.rows, w.posts.orphans)
+	use := w.inUse()
+	w.keepParents(use.categories)
+	w.categories.remove = removable(w, w.categories, use.categories)
+	w.tags.remove = removable(w, w.tags, use.tags)
+	w.series.remove = removable(w, w.series, use.series)
+
+	problems, err := w.purgedNumbers()
 	if err != nil {
 		return err
 	}
-	if err := w.syncNavigations(); err != nil {
-		return err
-	}
-	if err := w.syncPosts(posts, matchedPosts, left); err != nil {
-		return err
-	}
-	if len(removeCategories) > 0 {
-		if err := w.q.DeleteCategories(w.ctx, db.DeleteCategoriesParams{BlogID: w.blogID, Ids: removeCategories}); err != nil {
-			return fmt.Errorf("delete categories: %w", err)
-		}
-	}
-	if len(removeTags) > 0 {
-		if err := w.q.DeleteTags(w.ctx, db.DeleteTagsParams{BlogID: w.blogID, Ids: removeTags}); err != nil {
-			return fmt.Errorf("delete tags: %w", err)
-		}
-	}
-	if len(removeSeries) > 0 {
-		if err := w.q.DeleteSeries(w.ctx, db.DeleteSeriesParams{BlogID: w.blogID, Ids: removeSeries}); err != nil {
-			return fmt.Errorf("delete series: %w", err)
-		}
-	}
-	return nil
+	return problemsError(problems)
 }
 
 // leftPost는 이번에 가져오지 않지만 DB에 남아 있는 글이다.
@@ -296,19 +300,20 @@ func (w *writer) leftPosts(rows []db.Post, orphans []int64) []*leftPost {
 			hidden[id] = true
 		}
 	}
-	imported := w.importedRows("post")
+	originals := w.originals("post")
 	var left []*leftPost
 	for _, row := range rows {
 		if !slices.Contains(orphans, row.ID) {
 			continue
 		}
 		p := &leftPost{old: row, row: row}
+		_, imported := originals[row.ID]
 		if hidden[row.ID] {
 			if row.Status == "published" {
 				w.report.HiddenPosts = append(w.report.HiddenPosts, row.Number)
 			}
 			p.row.Status, p.row.SeriesID, p.row.SeriesPosition = "draft", pgtype.Int8{}, pgtype.Int4{}
-		} else if imported[row.ID] {
+		} else if imported {
 			w.report.MissingPosts = append(w.report.MissingPosts, row.Number)
 		}
 		left = append(left, p)
@@ -316,11 +321,11 @@ func (w *writer) leftPosts(rows []db.Post, orphans []int64) []*leftPost {
 	return left
 }
 
-// importedRows는 가져오기로 만든 행이다. blogd에서 직접 만든 것은 지우지 않는다.
-func (w *writer) importedRows(entity string) map[int64]bool {
-	rows := map[int64]bool{}
-	for _, id := range w.legacy[entity] {
-		rows[id] = true
+// originals는 가져오기로 만든 행과 그 Directus의 식별자다. 여기 없는 것은 blogd에서 직접 만든 것이라 지우지 않는다.
+func (w *writer) originals(entity string) map[int64]string {
+	rows := map[int64]string{}
+	for directusID, id := range w.legacy[entity] {
+		rows[id] = directusID
 	}
 	return rows
 }
@@ -328,26 +333,35 @@ func (w *writer) importedRows(entity string) map[int64]bool {
 type references struct{ categories, tags, series map[int64]bool }
 
 // inUse는 남아 있는 글이 가리켜 지울 수 없는 것이다.
-func (w *writer) inUse(left []*leftPost) (references, error) {
+func (w *writer) inUse() references {
 	use := references{categories: map[int64]bool{}, tags: map[int64]bool{}, series: map[int64]bool{}}
-	tags, err := w.postTags()
-	if err != nil {
-		return use, err
-	}
-	for _, p := range left {
+	for _, p := range w.left {
 		use.categories[p.row.CategoryID] = true
 		if p.row.SeriesID.Valid {
 			use.series[p.row.SeriesID.Int64] = true
 		}
-		for _, id := range tags[p.row.ID] {
+		for _, id := range w.postTags[p.row.ID] {
 			use.tags[id] = true
 		}
 	}
-	return use, nil
+	return use
 }
 
-// postTags는 글마다 붙은 태그의 id를 작은 것부터 준다.
-func (w *writer) postTags() (map[int64][]int64, error) {
+// keepParents는 남길 카테고리의 상위도 남긴다.
+func (w *writer) keepParents(inUse map[int64]bool) {
+	rows := map[int64]db.Category{}
+	for _, row := range w.categories.kind.rows {
+		rows[row.ID] = row
+	}
+	for id := range maps.Clone(inUse) {
+		for row := rows[id]; row.ParentID.Valid; row = rows[row.ParentID.Int64] {
+			inUse[row.ParentID.Int64] = true
+		}
+	}
+}
+
+// listPostTags는 글마다 붙은 태그의 id를 작은 것부터 준다.
+func (w *writer) listPostTags() (map[int64][]int64, error) {
 	rows, err := w.q.ListPostTags(w.ctx, w.blogID)
 	if err != nil {
 		return nil, fmt.Errorf("list post tags: %w", err)
@@ -363,36 +377,74 @@ func (w *writer) postTags() (map[int64][]int64, error) {
 }
 
 // removable은 Directus에서 사라진 것 중 지워도 되는 것을 고른다. 남길 것의 이름은 보고서에 적는다.
-func (w *writer) removable(entity string, orphans []int64, inUse map[int64]bool, name func(id int64) string) []int64 {
-	imported := w.importedRows(entity)
-	var remove []int64
-	for _, id := range orphans {
+func removable[W, R any](w *writer, s *step[W, R], inUse map[int64]bool) (remove []int64) {
+	entity := s.kind.entity
+	originals := w.originals(entity)
+	names := map[int64]string{}
+	for _, row := range s.kind.rows {
+		id, name := s.kind.stored(row)
+		names[id] = name
+	}
+	for _, id := range s.orphans {
+		_, imported := originals[id]
 		switch {
-		case inUse[id]:
-			w.report.Kept = append(w.report.Kept, entity+" "+name(id))
-		case imported[id]:
+		case !imported:
+		case !inUse[id]:
 			remove = append(remove, id)
+		default:
+			w.report.Kept = append(w.report.Kept, entity+" "+names[id])
 		}
 	}
 	return remove
 }
 
-func (w *writer) syncCategories(inUse map[int64]bool) (remove []int64, err error) {
+// syncContent는 분류와 글을 쓴다. 글이 가리키는 것을 먼저 만들고, 지울 것은 글을 고친 뒤에 지운다.
+func (w *writer) syncContent() (err error) {
+	if w.report.Categories, err = w.categories.apply(w); err != nil {
+		return err
+	}
+	if w.report.Tags, err = w.tags.apply(w); err != nil {
+		return err
+	}
+	if w.report.Series, err = w.series.apply(w); err != nil {
+		return err
+	}
+	if err := w.syncNavigations(); err != nil {
+		return err
+	}
+	if err := w.syncPosts(); err != nil {
+		return err
+	}
+	if ids := w.categories.remove; len(ids) > 0 {
+		if err := w.q.DeleteCategories(w.ctx, db.DeleteCategoriesParams{BlogID: w.blogID, Ids: ids}); err != nil {
+			return fmt.Errorf("delete categories: %w", err)
+		}
+	}
+	if ids := w.tags.remove; len(ids) > 0 {
+		if err := w.q.DeleteTags(w.ctx, db.DeleteTagsParams{BlogID: w.blogID, Ids: ids}); err != nil {
+			return fmt.Errorf("delete tags: %w", err)
+		}
+	}
+	if ids := w.series.remove; len(ids) > 0 {
+		if err := w.q.DeleteSeries(w.ctx, db.DeleteSeriesParams{BlogID: w.blogID, Ids: ids}); err != nil {
+			return fmt.Errorf("delete series: %w", err)
+		}
+	}
+	return nil
+}
+
+func (w *writer) categoryKind() (*kind[directus.Category, db.Category], error) {
 	rows, err := w.q.ListCategories(w.ctx, w.blogID)
 	if err != nil {
 		return nil, fmt.Errorf("list categories: %w", err)
 	}
-	byID := make(map[int64]db.Category, len(rows))
-	for _, row := range rows {
-		byID[row.ID] = row
-	}
-	k := &kind[directus.Category, db.Category]{
+	return &kind[directus.Category, db.Category]{
 		entity: "category", want: w.content.categories, rows: rows,
 		source: func(c directus.Category) (directusID, key string) { return c.ID, c.Slug },
 		stored: func(r db.Category) (id int64, key string) { return r.ID, r.Slug },
 		build: func(c directus.Category, id int64) db.Category {
 			return db.Category{
-				ID: id, BlogID: w.blogID, ParentID: ref(w.categories, c.ParentID),
+				ID: id, BlogID: w.blogID, ParentID: ref(w.categories.ids, c.ParentID),
 				Slug: c.Slug, Name: c.Name, Icon: text(c.Icon), Sort: number(c.Sort),
 			}
 		},
@@ -410,26 +462,15 @@ func (w *writer) syncCategories(inUse map[int64]bool) (remove []int64, err error
 		park: func(ids []int64) error {
 			return w.q.ParkCategories(w.ctx, db.ParkCategoriesParams{BlogID: w.blogID, Ids: ids})
 		},
-	}
-	m := match(k, w.legacy["category"])
-	w.categories = m.ids
-	// 남길 분류의 상위도 남겨야 한다
-	for id := range inUse {
-		for row := byID[id]; row.ParentID.Valid && !inUse[row.ParentID.Int64]; row = byID[row.ParentID.Int64] {
-			inUse[row.ParentID.Int64] = true
-		}
-	}
-	remove = w.removable(k.entity, m.orphans, inUse, func(id int64) string { return byID[id].Slug })
-	w.report.Categories, err = apply(w, k, m, remove)
-	return remove, err
+	}, nil
 }
 
-func (w *writer) syncTags(inUse map[int64]bool) (remove []int64, err error) {
+func (w *writer) tagKind() (*kind[directus.Tag, db.Tag], error) {
 	rows, err := w.q.ListTags(w.ctx, w.blogID)
 	if err != nil {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
-	k := &kind[directus.Tag, db.Tag]{
+	return &kind[directus.Tag, db.Tag]{
 		entity: "tag", want: w.content.tags, rows: rows,
 		source: func(t directus.Tag) (directusID, key string) { return t.ID, t.Slug },
 		stored: func(r db.Tag) (id int64, key string) { return r.ID, r.Slug },
@@ -446,22 +487,15 @@ func (w *writer) syncTags(inUse map[int64]bool) (remove []int64, err error) {
 		park: func(ids []int64) error {
 			return w.q.ParkTags(w.ctx, db.ParkTagsParams{BlogID: w.blogID, Ids: ids})
 		},
-	}
-	m := match(k, w.legacy["tag"])
-	w.tags = m.ids
-	remove = w.removable(k.entity, m.orphans, inUse, func(id int64) string {
-		return rows[slices.IndexFunc(rows, func(r db.Tag) bool { return r.ID == id })].Slug
-	})
-	w.report.Tags, err = apply(w, k, m, remove)
-	return remove, err
+	}, nil
 }
 
-func (w *writer) syncSeries(inUse map[int64]bool) (remove []int64, err error) {
+func (w *writer) seriesKind() (*kind[directus.Series, db.Series], error) {
 	rows, err := w.q.ListSeries(w.ctx, w.blogID)
 	if err != nil {
 		return nil, fmt.Errorf("list series: %w", err)
 	}
-	k := &kind[directus.Series, db.Series]{
+	return &kind[directus.Series, db.Series]{
 		entity: "series", want: w.content.series, rows: rows,
 		source: func(s directus.Series) (directusID, key string) { return s.ID, s.Slug },
 		stored: func(r db.Series) (id int64, key string) { return r.ID, r.Slug },
@@ -486,14 +520,7 @@ func (w *writer) syncSeries(inUse map[int64]bool) (remove []int64, err error) {
 		park: func(ids []int64) error {
 			return w.q.ParkSeries(w.ctx, db.ParkSeriesParams{BlogID: w.blogID, Ids: ids})
 		},
-	}
-	m := match(k, w.legacy["series"])
-	w.series = m.ids
-	remove = w.removable(k.entity, m.orphans, inUse, func(id int64) string {
-		return rows[slices.IndexFunc(rows, func(r db.Series) bool { return r.ID == id })].Slug
-	})
-	w.report.Series, err = apply(w, k, m, remove)
-	return remove, err
+	}, nil
 }
 
 func (w *writer) syncNavigations() error {
@@ -525,13 +552,13 @@ func (w *writer) syncNavigations() error {
 			})
 		},
 	}
-	m := match(k, w.legacy["navigation"])
-	ids = m.ids
-	remove := w.removable(k.entity, m.orphans, nil, nil)
-	if w.report.Navigations, err = apply(w, k, m, remove); err != nil || len(remove) == 0 {
+	s := &step[directus.Navigation, db.Navigation]{kind: k, matched: match(k, w.legacy["navigation"])}
+	ids = s.ids
+	s.remove = removable(w, s, nil)
+	if w.report.Navigations, err = s.apply(w); err != nil || len(s.remove) == 0 {
 		return err
 	}
-	if err := w.q.DeleteNavigations(w.ctx, db.DeleteNavigationsParams{BlogID: w.blogID, Ids: remove}); err != nil {
+	if err := w.q.DeleteNavigations(w.ctx, db.DeleteNavigationsParams{BlogID: w.blogID, Ids: s.remove}); err != nil {
 		return fmt.Errorf("delete navigations: %w", err)
 	}
 	return nil
@@ -574,32 +601,25 @@ func (w *writer) updatePost(r db.Post) error {
 	})
 }
 
-func (w *writer) syncPosts(k *kind[*post, db.Post], m matched, left []*leftPost) error {
-	if err := w.checkTombstones(); err != nil {
-		return err
-	}
+func (w *writer) syncPosts() (err error) {
 	// 순번을 서로 바꾸는 동안에는 겹칠 수 있다. 커밋할 때 확인한다
 	if _, err := w.tx.Exec(w.ctx, "SET CONSTRAINTS posts_series_position_key DEFERRED"); err != nil {
 		return fmt.Errorf("defer series positions: %w", err)
 	}
-	positions := w.seriesPositions(left)
+	positions := w.seriesPositions()
 	var encodeErr error
-	k.build = func(p *post, id int64) db.Post {
+	w.posts.kind.build = func(p *post, id int64) db.Post {
 		row, err := w.buildPost(p, id, positions[p])
 		encodeErr = errors.Join(encodeErr, err)
 		return row
 	}
-	tags, err := w.postTags()
-	if err != nil {
-		return err
-	}
-	if w.report.Posts, err = apply(w, k, m, nil); err != nil {
+	if w.report.Posts, err = w.posts.apply(w); err != nil {
 		return err
 	}
 	if encodeErr != nil {
 		return encodeErr
 	}
-	for _, p := range left {
+	for _, p := range w.left {
 		if samePost(p.old, p.row) {
 			continue
 		}
@@ -608,32 +628,31 @@ func (w *writer) syncPosts(k *kind[*post, db.Post], m matched, left []*leftPost)
 		}
 		w.changed = true
 	}
-	for _, p := range k.want {
-		if err := w.syncPostTags(p, m.ids[p.ID], tags); err != nil {
+	for _, p := range w.content.posts {
+		if err := w.syncPostTags(p, w.posts.ids[p.ID]); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// checkTombstones는 완전히 지운 글의 번호를 다시 쓰지 않는지 본다. 그 번호는 계속 410이어야 한다.
-func (w *writer) checkTombstones() error {
+// purgedNumbers는 완전히 지운 글의 번호를 다시 쓰는 글을 찾는다. 그 번호는 계속 410이어야 한다.
+func (w *writer) purgedNumbers() (problems []string, err error) {
 	numbers, err := w.q.ListTombstones(w.ctx, w.blogID)
 	if err != nil {
-		return fmt.Errorf("list tombstones: %w", err)
+		return nil, fmt.Errorf("list tombstones: %w", err)
 	}
-	var problems []string
 	for _, p := range w.content.posts {
 		if slices.Contains(numbers, p.Number) {
 			problems = append(problems, fmt.Sprintf("post %d: this number was purged", p.Number))
 		}
 	}
-	return problemsError(problems)
+	return problems, nil
 }
 
 // seriesPositions는 시리즈마다 발행한 순서로 순번을 매긴다. Directus에는 순번이 없다.
 // Directus에서 사라졌지만 남겨 둔 글도 함께 센다. 빼면 새로 매긴 순번과 겹친다.
-func (w *writer) seriesPositions(left []*leftPost) map[*post]int32 {
+func (w *writer) seriesPositions() map[*post]int32 {
 	type entry struct {
 		at     time.Time
 		number int64
@@ -643,11 +662,11 @@ func (w *writer) seriesPositions(left []*leftPost) map[*post]int32 {
 	entries := map[int64][]entry{}
 	for _, p := range w.content.posts {
 		if p.series != "" {
-			id := w.series[p.series]
+			id := w.series.ids[p.series]
 			entries[id] = append(entries[id], entry{p.PublishedAt.Time, p.Number, func(n int32) { positions[p] = n }})
 		}
 	}
-	for _, p := range left {
+	for _, p := range w.left {
 		if p.row.SeriesID.Valid {
 			id := p.row.SeriesID.Int64
 			entries[id] = append(entries[id], entry{p.row.PublishedAt.Time, p.row.Number, func(n int32) { p.row.SeriesPosition.Int32 = n }})
@@ -692,25 +711,25 @@ func (w *writer) buildPost(p *post, id int64, position int32) (db.Post, error) {
 	hash := sha256.Sum256([]byte(markdown))
 	row := db.Post{
 		ID: id, BlogID: w.blogID, Number: p.Number, Slug: p.Slug, Title: p.Title, Summary: text(p.Summary),
-		Status: "published", Visibility: "public", AuthorID: w.users[deref(p.AuthorID)], CategoryID: w.categories[p.category],
+		Status: "published", Visibility: "public", AuthorID: w.users[deref(p.AuthorID)], CategoryID: w.categories.ids[p.category],
 		CoverMediaID: ref(w.media, p.Thumbnail), ContentMd: markdown, ContentHtml: p.rendered.HTML, Toc: toc,
 		ReadingMinutes: toInt32(p.rendered.ReadingMinutes), ContentHash: hex.EncodeToString(hash[:]),
 		PublishedAt: timestamp(p.PublishedAt.Time), UpdatedAt: timestamp(p.UpdatedAt.Time),
 	}
 	if p.series != "" {
-		row.SeriesID = pgtype.Int8{Int64: w.series[p.series], Valid: true}
+		row.SeriesID = pgtype.Int8{Int64: w.series.ids[p.series], Valid: true}
 		row.SeriesPosition = pgtype.Int4{Int32: position, Valid: true}
 	}
 	return row, nil
 }
 
-func (w *writer) syncPostTags(p *post, id int64, stored map[int64][]int64) error {
+func (w *writer) syncPostTags(p *post, id int64) error {
 	want := make([]int64, len(p.tags))
 	for i, tag := range p.tags {
-		want[i] = w.tags[tag]
+		want[i] = w.tags.ids[tag]
 	}
 	slices.Sort(want)
-	if slices.Equal(want, stored[id]) {
+	if slices.Equal(want, w.postTags[id]) {
 		return nil
 	}
 	w.changed = true

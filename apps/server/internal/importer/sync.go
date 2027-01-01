@@ -37,7 +37,7 @@ type matched struct {
 	orphans []int64
 }
 
-// match는 식별자로 짝을 찾는다. 지우고 같은 이름으로 다시 만든 것은 식별자가 달라도 같은 것으로 본다.
+// match는 식별자로, 그래도 못 찾으면 이름으로 짝을 찾는다.
 func match[W, R any](k *kind[W, R], legacy map[string]int64) matched {
 	m := matched{ids: map[string]int64{}, relink: map[string]bool{}}
 	free := map[int64]bool{}
@@ -71,8 +71,17 @@ func match[W, R any](k *kind[W, R], legacy map[string]int64) matched {
 	return m
 }
 
-// apply는 달라진 것만 쓴다. remove는 이 뒤에 지울 행이다.
-func apply[W, R any](w *writer, k *kind[W, R], m matched, remove []int64) (Count, error) {
+// step은 한 종류를 어떻게 쓸지 정해 둔 것이다.
+type step[W, R any] struct {
+	kind *kind[W, R]
+	matched
+	// remove는 글을 고친 뒤에 지울 행이다. 짝이 없는 행 중 여기 없는 것은 남긴다.
+	remove []int64
+}
+
+// apply는 달라진 것만 쓴다. 지우는 것은 세기만 한다.
+func (s *step[W, R]) apply(w *writer) (Count, error) {
+	k, m, remove := s.kind, s.matched, s.remove
 	rows := make(map[int64]R, len(k.rows))
 	for _, row := range k.rows {
 		id, _ := k.stored(row)
