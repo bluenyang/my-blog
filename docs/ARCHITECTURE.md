@@ -199,7 +199,7 @@ legacy_ids(blog_id, entity, directus_id, user_id, category_id, tag_id, series_id
 
 - 컨테이너 빌드는 오래 걸리므로 확인과 테스트는 로컬 프로세스로 한다. 전체를 컨테이너로 확인할 때만 `docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up --build`.
 - 스테이징과 운영은 홈랩의 Postgres와 MinIO를 쓰고, DB와 버킷만 새로 만든다. 로컬은 S3 호환인 RustFS를 쓴다(MinIO 커뮤니티 이미지가 더 이상 배포되지 않고, 상용 배포판은 라이선스가 필요하다).
-- 이미지는 release 워크플로가 GHCR에 올린다. `my-blog-web`은 사이트 빌더와 스테이징 web에 쓴다. 지금의 `apps/web/Containerfile`과 compose는 이전 설계(SSR 컨테이너)이므로 v0.3.0에서 고친다.
+- 이미지는 release 워크플로가 GHCR에 올린다. `my-blog-web`은 사이트 빌더와 스테이징 web에 쓴다. 지금의 `apps/web/Containerfile`과 compose는 이전 설계(SSR 컨테이너)이므로 v0.3.0에서 고친다. 그때까지 compose의 web은 `--profile web`을 줘야 뜨고, release는 코드가 있는 앱의 이미지만 만든다.
 - 홈랩 정비 때 k8s로 옮긴다. blogd와 사이트 빌더는 무상태라 Deployment로 옮기면 된다. 마이그레이션은 `blogd migrate`(바이너리 안).
 - 비밀값(DB, S3, Dex 클라이언트, LLM 키, Cloudflare 토큰)은 환경변수로만 주입한다. 목록은 [INSTALLATION.md](INSTALLATION.md).
 - 백업은 홈랩의 Postgres/MinIO 백업 체계에 새 DB와 버킷을 추가한다.

@@ -1,6 +1,6 @@
 # 설치와 실행
 
-> 상태: 골격. 각 항목은 해당 버전(server v0.2.0, web v0.3.0)에서 채운다.
+> server는 v0.2.0부터 이 문서대로 띄울 수 있다. web은 v0.3.0에서 채운다.
 
 ## 필요한 것
 
@@ -46,17 +46,86 @@ pnpm --filter ./apps/web dev
 
 ## 스테이징 (홈랩)
 
+`http://<staging-host>:8910`에서 열리고 `10.73.0.0/16`에서만 접근된다. 모든 응답에 `X-Robots-Tag: noindex`가 붙는다. v0.2.0에서는 server만 띄우고, web은 v0.3.0부터 `--profile web`으로 함께 띄운다.
+
+### 처음 한 번
+
+1. **이미지를 만든다.** GitHub Actions의 `Release`를 `dryrun=true`로 돌려 확인한 뒤 `dryrun=false`로 돌린다. GHCR 패키지는 처음에 비공개다. 패키지 설정에서 공개로 바꾸거나, 스테이징 호스트에서 `read:packages` 토큰으로 `docker login ghcr.io`를 한다.
+
+2. **DB를 만든다.** Postgres 관리자로 `psql`에 접속해 실행한다. `\password`가 비밀번호를 물어본다.
+
+   ```sql
+   CREATE ROLE blogd LOGIN;
+   \password blogd
+   CREATE DATABASE blogd OWNER blogd;
+   ```
+
+3. **버킷을 만든다.** 누구나 `blogs/`의 파일을 읽을 수 있지만 목록은 볼 수 없게 한다. `<alias>`는 `mc alias set`으로 등록한 이름이다.
+
+   ```bash
+   cat > public-read.json <<'JSON'
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       { "Effect": "Allow", "Principal": { "AWS": ["*"] }, "Action": ["s3:GetObject"], "Resource": ["arn:aws:s3:::blog-media/blogs/*"] }
+     ]
+   }
+   JSON
+   mc mb <alias>/blog-media
+   mc anonymous set-json public-read.json <alias>/blog-media
+   ```
+
+   blogd에는 관리자 키 대신 이 버킷만 쓰는 키를 준다. 필요한 권한은 버킷의 `s3:ListBucket`과 `blog-media/*`의 `s3:GetObject`, `s3:PutObject`다.
+
+4. **파일을 놓는다.** 호스트에 `docker/compose.yaml`, `docker/Caddyfile`, `docker/.env.example`을 한 폴더에 두고 `.env`를 채운다. `.env`는 비밀값이 있으므로 `chmod 600`을 한다.
+
+   ```bash
+   cp .env.example .env && chmod 600 .env
+   ```
+
+   `IMAGE_TAG`는 `latest` 대신 버전(`v0.2.0`)을 적는다. 그래야 무엇이 떠 있는지 알고 되돌릴 수 있다. `GATEWAY_BIND`에는 호스트의 랩 주소를, `DATA_NETWORK`와 `STORAGE_NETWORK`에는 Postgres와 MinIO가 붙어 있는 Docker 네트워크를 적는다.
+
+5. **띄운다.**
+
+   ```bash
+   docker compose pull
+   docker compose run --rm server migrate up
+   docker compose run --rm server import directus --blog bluenyang
+   docker compose up -d
+   ```
+
+6. **확인한다.** 랩의 다른 컴퓨터에서 연다. 호스트 자신이 부르면 Docker 내부 주소로 보여 403이 나올 수 있다.
+
+   ```bash
+   curl -i http://<staging-host>:8910/readyz                                             # 200 ok
+   curl -s --compressed http://<staging-host>:8910/v1/blogs/bluenyang/snapshot | head -c 300
+   ```
+
+   랩 대역 밖(예: 휴대전화의 LTE)에서는 열리지 않아야 한다. `/`는 web을 띄우기 전까지 503이다.
+
+### 새 버전으로 올리기
+
+DB를 백업하고 `.env`의 `IMAGE_TAG`를 바꾼 뒤 돌린다. server는 스키마를 스스로 바꾸지 않고, 스키마가 맞지 않으면 `/readyz`가 503으로 답한다(이유는 로그에 있다). `migrate status`로 어디까지 적용됐는지 본다.
+
 ```bash
-cd docker
-cp .env.example .env          # 값 채우기
 docker compose pull
 docker compose run --rm server migrate up
 docker compose up -d
 ```
 
-새 버전으로 올릴 때마다 `migrate up`을 먼저 돌린다. server는 스키마를 스스로 바꾸지 않고, 스키마가 맞지 않으면 `/readyz`가 503으로 답한다(이유는 로그에 있다). `migrate status`로 어디까지 적용됐는지 본다.
+### 되돌리기
 
-`http://<staging-host>:8910`에서 열리고 `10.73.0.0/16`에서만 접근된다. `X-Robots-Tag: noindex`가 붙는다.
+스키마가 그대로인 버전이면 `IMAGE_TAG`만 예전으로 바꿔 `docker compose up -d`를 한다.
+
+스키마가 바뀌었으면 **새 이미지로** 먼저 내린다. 예전 이미지에는 새 마이그레이션이 없다. `migrate down`은 한 번에 하나씩 되돌리므로 올릴 때 적용된 수만큼 돌린다. 지운 열과 표의 데이터는 돌아오지 않으니 필요하면 백업을 되돌린다.
+
+```bash
+docker compose run --rm server migrate down     # 새 IMAGE_TAG인 채로
+# .env의 IMAGE_TAG를 예전 버전으로 바꾼다
+docker compose up -d
+```
+
+백업을 되돌렸으면 server를 띄우기 전에 `UPDATE blogs SET content_epoch = gen_random_uuid();`를 실행한다([이유](ARCHITECTURE.md#4-환경과-배포)).
 
 ## Directus에서 가져오기
 
