@@ -326,6 +326,23 @@ func TestHiddenPostWithNewID(t *testing.T) {
 	}
 }
 
+// 남길 카테고리의 상위는 Directus에서 바뀐 뒤의 것이다. 옛 상위까지 남기면 다음 실행에서야 지워져 버전이 또 오른다.
+func TestKeptCategoryWithNewParent(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.remove("posts", "post-2")
+	f.source.Set("categories", "category-child", "parent_id", nil)
+	f.remove("categories", "category-root")
+	if report := f.run(t); report.Categories.Removed != 1 || len(report.Kept) != 0 || report.ContentVersion != 2 {
+		t.Errorf("report = %+v", report)
+	}
+	f.expect(t, `SELECT slug FROM categories`, "go")
+	if report := f.run(t); report.Changed || report.ContentVersion != 2 {
+		t.Errorf("second run = %+v", report)
+	}
+}
+
 // 사라진 글은 지우지도 고치지도 않고, 돌아오면 같은 행을 쓴다.
 func TestMissingPosts(t *testing.T) {
 	t.Parallel()

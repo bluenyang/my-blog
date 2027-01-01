@@ -348,14 +348,22 @@ func (w *writer) inUse() references {
 	return use
 }
 
-// keepParents는 남길 카테고리의 상위도 남긴다.
+// keepParents는 남길 카테고리의 상위도 남긴다. Directus에 있는 카테고리는 상위도 거기서 정하므로,
+// DB의 상위는 짝이 없는 카테고리에서만 따라간다.
 func (w *writer) keepParents(inUse map[int64]bool) {
-	rows := map[int64]db.Category{}
+	left := map[int64]db.Category{}
+	originals := w.originals("category")
 	for _, row := range w.categories.kind.rows {
-		rows[row.ID] = row
+		if !slices.Contains(w.categories.orphans, row.ID) {
+			continue
+		}
+		left[row.ID] = row
+		if _, imported := originals[row.ID]; !imported {
+			inUse[row.ID] = true
+		}
 	}
 	for id := range maps.Clone(inUse) {
-		for row := rows[id]; row.ParentID.Valid; row = rows[row.ParentID.Int64] {
+		for row, ok := left[id]; ok && row.ParentID.Valid; row, ok = left[row.ParentID.Int64] {
 			inUse[row.ParentID.Int64] = true
 		}
 	}
