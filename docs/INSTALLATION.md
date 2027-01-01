@@ -74,7 +74,7 @@ docker compose run --rm server import directus --blog bluenyang   # 컨테이너
 - 전에 가져온 글이 Directus에서 사라지면 지우지 않고 보고서에 적는다. 공개를 그만둔 글은 초안으로 내린다.
 - 토큰은 숨긴 글까지 읽을 수 있는 읽기 전용 토큰을 권한다. 토큰이 없거나 권한이 좁으면 숨긴 글이 "사라진 글"로 보여 **계속 공개된다**. 그때는 보고서의 "Directus에서 사라졌지만 지우지 않은 글"을 꼭 확인한다.
 - 한 번에 하나만 돈다. 이미 도는 중이면 `another import is running`으로 바로 끝난다.
-- `already used by another ...`는 남겨 둔 글이나 분류가 같은 번호나 slug를 쓰고 있다는 뜻이다. 어느 쪽이 맞는지 정해 Directus나 blogd의 것을 바꾼 뒤 다시 돌린다.
+- `already used by another ...`는 blogd에 남는 글이 같은 번호를, 또는 남는 분류가 같은 slug를 쓰고 있다는 뜻이다(글의 slug는 겹쳐도 된다). 어느 쪽이 맞는지 정해 Directus나 blogd의 것을 바꾼 뒤 다시 돌린다.
 - 원문의 이미지 주소도 `BLOGD_PUBLIC_MEDIA_URL` 아래의 주소로 바꿔 저장한다.
 - 시각은 Directus가 시간대 없이 준다. 한국 시간으로 읽어 UTC로 저장한다.
 
