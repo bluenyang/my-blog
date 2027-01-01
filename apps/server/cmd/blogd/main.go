@@ -1,0 +1,130 @@
+// blogd는 여러 블로그가 함께 쓰는 콘텐츠 API 서버다.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/bluenyang/my-blog/apps/server/internal/api"
+	"github.com/bluenyang/my-blog/apps/server/internal/config"
+)
+
+// version은 빌드할 때 -ldflags로 넣는다.
+var version = "dev"
+
+const usage = `usage: blogd <command>
+
+commands:
+  serve         HTTP 서버를 띄운다
+  healthcheck   떠 있는 서버가 응답하는지 확인한다 (컨테이너용)
+  version       버전을 출력한다
+`
+
+// errUsage는 명령을 잘못 썼다는 뜻이다. 종료 코드 2로 끝난다.
+var errUsage = errors.New("invalid usage")
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err := run(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr)
+	stop()
+
+	switch {
+	case err == nil, errors.Is(err, flag.ErrHelp):
+	case errors.Is(err, errUsage):
+		os.Exit(2)
+	default:
+		fmt.Fprintln(os.Stderr, "blogd:", err)
+		os.Exit(1)
+	}
+}
+
+func run(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) error {
+	flags := flag.NewFlagSet("blogd", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	flags.Usage = func() { _, _ = io.WriteString(stderr, usage) }
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return err
+		}
+		return errUsage
+	}
+	if flags.NArg() != 1 {
+		flags.Usage()
+		return errUsage
+	}
+
+	switch flags.Arg(0) {
+	case "version":
+		_, err := fmt.Fprintln(stdout, version)
+		return err
+	case "serve":
+		return serve(ctx, getenv, stderr)
+	case "healthcheck":
+		return healthcheck(ctx, getenv)
+	default:
+		flags.Usage()
+		return errUsage
+	}
+}
+
+func serve(ctx context.Context, getenv func(string) string, stderr io.Writer) error {
+	cfg, err := config.Load(getenv)
+	if err != nil {
+		return err
+	}
+	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
+
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", cfg.HTTPAddr)
+	if err != nil {
+		return fmt.Errorf("listen: %w", err)
+	}
+	return api.Serve(ctx, ln, api.NewHandler(logger), logger)
+}
+
+func healthcheck(ctx context.Context, getenv func(string) string) error {
+	cfg, err := config.Load(getenv)
+	if err != nil {
+		return err
+	}
+	host, port, err := net.SplitHostPort(cfg.HTTPAddr)
+	if err != nil {
+		return fmt.Errorf("parse address: %w", err)
+	}
+	// 모든 주소에서 듣고 있으면 자기 자신에게 묻는다
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/healthz", http.NoBody)
+	if err != nil {
+		return fmt.Errorf("build request: %w", err)
+	}
+	// 자기 자신에게 묻는 것이므로 HTTP_PROXY를 따르지 않는다
+	client := &http.Client{
+		Transport: &http.Transport{DisableKeepAlives: true},
+		// 다른 곳의 200을 정상으로 치지 않는다
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return fmt.Errorf("check health: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("check health: status %d", res.StatusCode)
+	}
+	return nil
+}
