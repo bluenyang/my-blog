@@ -11,11 +11,15 @@ import (
 	"strings"
 )
 
+// DatabaseURL은 PostgreSQL 접속 문자열을 담는 환경변수의 이름이다.
+const DatabaseURL = "BLOGD_DATABASE_URL"
+
 // Config는 blogd의 설정이다.
 type Config struct {
 	// HTTPAddr는 서버가 듣는 주소다.
-	HTTPAddr string
-	LogLevel slog.Level
+	HTTPAddr    string
+	LogLevel    slog.Level
+	DatabaseURL Secret
 }
 
 // logLevels는 쓸 수 있는 로그 수준이다. slog는 error+1 같은 값도 받지만 오류까지 사라질 수 있어 막는다.
@@ -26,9 +30,14 @@ var logLevels = map[string]slog.Level{
 	"error": slog.LevelError,
 }
 
-// Load는 설정을 읽는다. 잘못된 값이 여럿이면 모두 모아서 알린다.
-func Load(getenv func(string) string) (Config, error) {
-	cfg := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo}
+// Load는 설정을 읽는다. required에는 명령이 꼭 써야 하는 환경변수의 이름을 준다.
+// 잘못된 값과 빠진 값이 여럿이면 모두 모아서 알린다.
+func Load(getenv func(string) string, required ...string) (Config, error) {
+	cfg := Config{
+		HTTPAddr:    ":8080",
+		LogLevel:    slog.LevelInfo,
+		DatabaseURL: NewSecret(getenv(DatabaseURL)),
+	}
 	var errs []error
 
 	if addr := getenv("BLOGD_HTTP_ADDR"); addr != "" {
@@ -43,6 +52,11 @@ func Load(getenv func(string) string) (Config, error) {
 			errs = append(errs, fmt.Errorf("BLOGD_LOG_LEVEL: unknown level %q", level))
 		}
 		cfg.LogLevel = parsed
+	}
+	for _, name := range required {
+		if getenv(name) == "" {
+			errs = append(errs, fmt.Errorf("%s: required", name))
+		}
 	}
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, fmt.Errorf("load config: %w", err)
