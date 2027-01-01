@@ -3,6 +3,12 @@ info:
   title: blogd 읽기 API
   version: 1.0.0
   description: 선택 필드는 값이 없으면 생략하고 목록은 비어 있어도 배열로 준다. v1에서 필드가 추가될 수 있다.
+  license: { name: MIT, identifier: MIT }
+servers:
+  - url: /
+    description: blogd를 설치한 주소.
+# 인증 없는 읽기 전용이다.
+security: []
 paths:
   /v1/blogs/{blog}/snapshot:
     get:
