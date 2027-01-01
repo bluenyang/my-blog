@@ -3,18 +3,13 @@ package media
 
 import (
 	"bytes"
-	"encoding/xml"
 	"errors"
 	"fmt"
 	"image"
 	_ "image/gif"  // image.Decode가 읽을 형식을 등록한다
 	_ "image/jpeg" // 위와 같다
 	_ "image/png"  // 위와 같다
-	"io"
-	"math"
 	"net/http"
-	"strconv"
-	"strings"
 )
 
 // maxPixels는 펼쳤을 때의 크기 한도다. 작은 파일이 메모리를 다 쓰게 만들 수 있다.
@@ -53,33 +48,85 @@ func Inspect(data []byte) (Info, error) {
 	if err != nil {
 		return Info{}, fmt.Errorf("inspect %s: %w", info.MIME, err)
 	}
-	if info.Width < 1 || info.Height < 1 {
-		return Info{}, fmt.Errorf("inspect %s: invalid size %dx%d", info.MIME, info.Width, info.Height)
+	if err := checkSize(info.Width, info.Height); err != nil {
+		return Info{}, fmt.Errorf("inspect %s: %w", info.MIME, err)
 	}
 	return info, nil
 }
 
+func checkSize(width, height int) error {
+	if width < 1 || height < 1 {
+		return fmt.Errorf("invalid size %dx%d", width, height)
+	}
+	if width > maxPixels/height {
+		return fmt.Errorf("%dx%d is over %d pixels", width, height, maxPixels)
+	}
+	return nil
+}
+
 func rasterSize(data []byte) (width, height int, err error) {
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil {
 		return 0, 0, err
 	}
-	if int64(cfg.Width)*int64(cfg.Height) > maxPixels {
-		return 0, 0, fmt.Errorf("%dx%d is over %d pixels", cfg.Width, cfg.Height, maxPixels)
+	if err := checkSize(cfg.Width, cfg.Height); err != nil {
+		return 0, 0, err
 	}
 	// 머리말만 온전하고 내용이 잘린 파일이 있어 끝까지 읽어 본다
 	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
 		return 0, 0, err
 	}
+	if format == "gif" && !gifEnds(data) {
+		return 0, 0, errors.New("gif has no end mark")
+	}
 	return cfg.Width, cfg.Height, nil
+}
+
+// gifEnds는 블록을 차례로 건너뛰어 끝 표시까지 있는지 본다. image.Decode는 첫 프레임만 읽고,
+// 모든 프레임을 펼치면 메모리를 프레임 수만큼 쓴다.
+func gifEnds(data []byte) bool {
+	// 서명(6) 너비(2) 높이(2) 표시(1) 배경(1) 비율(1)
+	if len(data) < 13 {
+		return false
+	}
+	pos := 13 + gifColors(data[10])
+	for pos < len(data) {
+		switch data[pos] {
+		case 0x3b:
+			return true
+		case 0x21: // 확장: 종류(1)
+			pos += 2
+		case 0x2c: // 프레임: 자리와 크기(8) 표시(1) 색표 압축 단위(1)
+			if pos+9 >= len(data) {
+				return false
+			}
+			pos += 11 + gifColors(data[pos+9])
+		default:
+			return false
+		}
+		// 길이(1)와 내용이 되풀이되고 길이 0으로 끝난다
+		for pos < len(data) && data[pos] != 0 {
+			pos += 1 + int(data[pos])
+		}
+		pos++
+	}
+	return false
+}
+
+// gifColors는 표시에 적힌 색표의 바이트 수다.
+func gifColors(flags byte) int {
+	if flags&0x80 == 0 {
+		return 0
+	}
+	return 3 << (flags&7 + 1)
 }
 
 var errWebP = errors.New("invalid webp")
 
-// webpSize는 머리말에서 크기를 읽는다. 표준 라이브러리에 webp가 없고, 크기만 알면 된다.
+// webpSize는 머리말에서 크기를 읽고 파일이 끝까지 왔는지 본다. 표준 라이브러리에 webp가 없어 그림은 펼쳐 보지 않는다.
 func webpSize(data []byte) (width, height int, err error) {
 	// "RIFF" 크기(4) "WEBP" 청크 이름(4) 청크 크기(4) 내용
-	if len(data) < 30 || le(data[4:8])+8 > len(data) {
+	if len(data) < 30 || le(data[4:8])+8 != len(data) {
 		return 0, 0, errWebP
 	}
 	body := data[20:]
@@ -107,87 +154,6 @@ func le(b []byte) int {
 	n := 0
 	for i, v := range b {
 		n |= int(v) << (8 * i)
-	}
-	return n
-}
-
-var errNotSVG = errors.New("not svg")
-
-// svgSize는 SVG의 크기를 읽는다. 주소로 직접 열면 미디어 도메인에서 스크립트가 돌 수 있어 그런 파일은 거절한다.
-func svgSize(data []byte) (width, height int, err error) {
-	dec := xml.NewDecoder(bytes.NewReader(data))
-	root := true
-	for {
-		token, err := dec.Token()
-		if errors.Is(err, io.EOF) && !root {
-			return width, height, nil
-		}
-		if err != nil {
-			if root {
-				return 0, 0, errNotSVG
-			}
-			return 0, 0, err
-		}
-		el, ok := token.(xml.StartElement)
-		if !ok {
-			continue
-		}
-		if root {
-			if el.Name.Local != "svg" {
-				return 0, 0, errNotSVG
-			}
-			width, height = svgRootSize(el)
-			root = false
-		}
-		if err := checkSVGElement(el); err != nil {
-			return 0, 0, err
-		}
-	}
-}
-
-func checkSVGElement(el xml.StartElement) error {
-	switch strings.ToLower(el.Name.Local) {
-	case "script", "foreignobject", "iframe", "embed", "object":
-		return fmt.Errorf("element <%s> is not allowed", el.Name.Local)
-	}
-	for _, a := range el.Attr {
-		name := strings.ToLower(a.Name.Local)
-		value := strings.ToLower(strings.Join(strings.Fields(a.Value), ""))
-		if strings.HasPrefix(name, "on") || strings.Contains(value, "javascript:") {
-			return fmt.Errorf("attribute %s is not allowed", a.Name.Local)
-		}
-	}
-	return nil
-}
-
-// svgRootSize는 width와 height를 쓰고, 없으면 viewBox의 크기를 쓴다. 브라우저도 이 순서로 정한다.
-func svgRootSize(el xml.StartElement) (width, height int) {
-	attrs := map[string]string{}
-	for _, a := range el.Attr {
-		attrs[a.Name.Local] = a.Value
-	}
-	w, h := pixels(attrs["width"]), pixels(attrs["height"])
-	box := strings.FieldsFunc(attrs["viewBox"], func(r rune) bool { return r == ',' || r == ' ' || r == '\n' || r == '\t' })
-	if len(box) == 4 {
-		bw, bh := pixels(box[2]), pixels(box[3])
-		switch {
-		case bw == 0 || bh == 0:
-		case w == 0 && h == 0:
-			w, h = bw, bh
-		case w == 0:
-			w = h * bw / bh
-		case h == 0:
-			h = w * bh / bw
-		}
-	}
-	return int(math.Round(w)), int(math.Round(h))
-}
-
-// pixels는 px이나 단위 없는 길이만 읽는다. 100%처럼 화면에 따라 달라지는 값은 없는 것으로 본다.
-func pixels(s string) float64 {
-	n, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(s), "px"), 64)
-	if err != nil || math.IsNaN(n) || n < 0 || n > 1<<20 {
-		return 0
 	}
 	return n
 }
