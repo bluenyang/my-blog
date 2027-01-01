@@ -48,7 +48,7 @@ func New(baseURL, token string) *Client {
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 		slots:      make(chan struct{}, maxInFlight),
-		assets:     regexp.MustCompile("(?i:" + regexp.QuoteMeta(base+"/assets/") + `)([\w-]+)([./][^\s?#()<>"'\\&\[\]]*)?`),
+		assets:     regexp.MustCompile("(?i:" + regexp.QuoteMeta(base+"/assets/") + `)([\w-]+)([./][^\s?#()<>"'\\\[\]]*)?`),
 		RetryDelay: time.Second,
 	}
 }

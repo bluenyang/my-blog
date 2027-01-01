@@ -577,6 +577,8 @@ func TestMarkdownImageForms(t *testing.T) {
 
 ![이름][그림] ![][그림]
 
+![]({directus}/assets/asset-small/a&b.png?width=120&fit=cover) ![]({directus}/assets/asset-small/a&amp;b.png?width=120&amp;fit=cover)
+
 ![]({directus}/assets/asset-wide/name.png?height=50&fit=cover)![]({upper}/assets/asset-vector.svg#x)
 
 [그림]: {directus}/assets/asset-small.png`, "{directus}", f.source.URL))
@@ -595,10 +597,15 @@ func TestMarkdownImageForms(t *testing.T) {
 
 ![이름][그림] ![][그림]
 
+![]({media}.png?width=120&fit=cover) ![]({media}.png?width=120&amp;fit=cover)
+
 ![]({media}.png?height=50&fit=cover)![]({media}.svg#x)
 
 [그림]: {media}.png`
 	if md != want {
 		t.Errorf("markdown\n%s\nwant\n%s", md, want)
+	}
+	if html := f.query(t, `SELECT content_html FROM posts WHERE number = 1`)[0]; strings.Count(html, `width="120"`) != 2 {
+		t.Errorf("sizes are lost:\n%s", html)
 	}
 }
