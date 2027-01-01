@@ -65,6 +65,44 @@ jobs:
         working-directory: apps/server
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
+  go-integration:
+    name: Integration test (Go)
+    needs: detect
+    if: needs.detect.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: blogd
+          POSTGRES_PASSWORD: blogd
+          POSTGRES_DB: blogd
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U blogd -d blogd"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/server/go.mod
+          cache-dependency-path: apps/server/go.*
+      - name: Generated queries are up to date
+        run: script/sqlc.sh diff
+      - name: Lint integration tests
+        uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16
+          working-directory: apps/server
+          args: --build-tags=integration
+      - name: Go integration tests
+        working-directory: apps/server
+        env:
+          BLOGD_TEST_DATABASE_URL: postgres://blogd:blogd@localhost:5432/blogd?sslmode=disable # trufflehog:ignore (CI only)
+        run: go test -race -tags=integration ./...
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest
