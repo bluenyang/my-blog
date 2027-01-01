@@ -89,6 +89,8 @@ jobs:
         with:
           go-version-file: apps/server/go.mod
           cache-dependency-path: apps/server/go.*
+      - name: API contract is valid
+        run: script/openapi.sh
       - name: Generated queries are up to date
         run: script/sqlc.sh diff
       - name: Lint integration tests
