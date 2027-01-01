@@ -140,22 +140,27 @@ func list[T any](ctx context.Context, c *Client, path, fields string, filter url
 		}
 		var page struct {
 			Data []T `json:"data"`
-			Meta *struct {
-				FilterCount int `json:"filter_count"`
+			Meta struct {
+				FilterCount *int `json:"filter_count"`
 			} `json:"meta"`
 		}
 		if err := json.Unmarshal(body, &page); err != nil {
 			return nil, fmt.Errorf("directus: GET %s: decode: %w", path, err)
 		}
-		if page.Meta == nil {
+		// 빠진 것을 빈 목록으로 읽으면 있던 것을 사라졌다고 보고 지운다
+		if page.Data == nil {
+			return nil, fmt.Errorf("directus: GET %s: no data in response", path)
+		}
+		if page.Meta.FilterCount == nil {
 			return nil, fmt.Errorf("directus: GET %s: no filter_count in response", path)
 		}
+		want := *page.Meta.FilterCount
 		items = append(items, page.Data...)
-		if len(items) == page.Meta.FilterCount {
+		if len(items) == want {
 			return items, nil
 		}
-		if len(page.Data) == 0 || len(items) > page.Meta.FilterCount {
-			return nil, fmt.Errorf("directus: GET %s: got %d items, want %d", path, len(items), page.Meta.FilterCount)
+		if len(page.Data) == 0 || len(items) > want {
+			return nil, fmt.Errorf("directus: GET %s: got %d items, want %d", path, len(items), want)
 		}
 	}
 }
@@ -181,11 +186,12 @@ func (c *Client) Asset(ctx context.Context, id string, t *Transform) ([]byte, er
 
 // AssetID는 본문에 적힌 주소가 이 Directus의 파일이면 그 식별자를 준다. 주소 끝의 확장자나 이름은 무시한다.
 func (c *Client) AssetID(src string) (id string, query url.Values, ok bool) {
-	rest, ok := strings.CutPrefix(src, c.base+"/assets/")
-	if !ok {
+	prefix := c.base + "/assets/"
+	// 호스트 이름은 대소문자를 가리지 않는다
+	if len(src) < len(prefix) || !strings.EqualFold(src[:len(prefix)], prefix) {
 		return "", nil, false
 	}
-	u, err := url.Parse(rest)
+	u, err := url.Parse(src[len(prefix):])
 	if err != nil {
 		return "", nil, false
 	}
@@ -194,8 +200,8 @@ func (c *Client) AssetID(src string) (id string, query url.Values, ok bool) {
 	return id, u.Query(), id != ""
 }
 
-// Count는 글자 안에 이 Directus의 주소가 몇 번 나오는지 센다. http와 https를 가리지 않는다.
+// Count는 글자 안에 이 Directus의 주소가 몇 번 나오는지 센다. http와 https, 대소문자를 가리지 않는다.
 func (c *Client) Count(text string) int {
 	_, host, _ := strings.Cut(c.base, "://")
-	return strings.Count(text, "//"+host)
+	return strings.Count(strings.ToLower(text), "//"+strings.ToLower(host))
 }

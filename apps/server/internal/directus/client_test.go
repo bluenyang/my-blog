@@ -82,6 +82,7 @@ func TestAssetID(t *testing.T) {
 		{"https://directus.example.com/assets/abc", "abc", ""},
 		{"https://directus.example.com/assets/abc.png?width=120", "abc", "120"},
 		{"https://directus.example.com/assets/abc/name.png", "abc", ""},
+		{"https://Directus.Example.com/assets/Abc", "Abc", ""},
 		{"https://directus.example.com/assets/", "", ""},
 		{"https://directus.example.com.evil.example/assets/abc", "", ""},
 		{"https://images.example.com/abc.png", "", ""},
