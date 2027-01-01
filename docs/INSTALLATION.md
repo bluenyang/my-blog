@@ -50,7 +50,7 @@ pnpm --filter ./apps/web dev
 
 ### 처음 한 번
 
-1. **이미지를 만든다.** GitHub Actions의 `Release`를 `dryrun=true`로 돌려 확인한 뒤 `dryrun=false`로 돌린다. GHCR 패키지는 처음에 비공개다. 패키지 설정에서 공개로 바꾸거나, 스테이징 호스트에서 `read:packages` 토큰으로 `docker login ghcr.io`를 한다.
+1. **이미지를 만든다.** GitHub Actions의 `Release`를 `version`에 `0.2.0`을 적고 `dryrun=true`로 돌려 확인한 뒤 `dryrun=false`로 돌린다. 첫 릴리스라 비워 두면 `v0.0.1`이 된다. GHCR 패키지는 처음에 비공개다. 패키지 설정에서 공개로 바꾸거나, 스테이징 호스트에서 `read:packages` 토큰으로 `docker login ghcr.io`를 한다.
 
 2. **DB를 만든다.** Postgres 관리자로 `psql`에 접속해 실행한다. `\password`가 비밀번호를 물어본다.
 
@@ -117,12 +117,13 @@ docker compose up -d
 
 스키마가 그대로인 버전이면 `IMAGE_TAG`만 예전으로 바꿔 `docker compose up -d`를 한다.
 
-스키마가 바뀌었으면 **새 이미지로** 먼저 내린다. 예전 이미지에는 새 마이그레이션이 없다. `migrate down`은 한 번에 하나씩 되돌리므로 올릴 때 적용된 수만큼 돌린다. 지운 열과 표의 데이터는 돌아오지 않으니 필요하면 백업을 되돌린다.
+스키마가 바뀌었으면 server를 멈추고 **새 이미지로** 스키마를 먼저 내린다. 떠 있는 새 server는 내린 스키마에서 오류를 낸다. 예전 이미지에는 새 마이그레이션이 없다. `migrate down`은 한 번에 하나씩 되돌리므로 올릴 때 적용된 수만큼 돌린다. 지운 열과 표의 데이터는 돌아오지 않으니 필요하면 백업을 되돌린다.
 
 ```bash
+docker compose stop gateway server
 docker compose run --rm server migrate down     # 새 IMAGE_TAG인 채로
 # .env의 IMAGE_TAG를 예전 버전으로 바꾼다
-docker compose up -d
+docker compose up -d                            # 끝나면 /readyz와 snapshot을 확인한다
 ```
 
 백업을 되돌렸으면 server를 띄우기 전에 `UPDATE blogs SET content_epoch = gen_random_uuid();`를 실행한다([이유](ARCHITECTURE.md#4-환경과-배포)).
