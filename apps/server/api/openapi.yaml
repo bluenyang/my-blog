@@ -11,19 +11,19 @@ servers:
 security: []
 paths:
   /v1/blogs/{blog}/snapshot:
+    parameters:
+      - name: blog
+        in: path
+        required: true
+        description: 블로그의 slug.
+        schema: { type: string, minLength: 1 }
+      - name: If-None-Match
+        in: header
+        description: 이전 ETag 목록 또는 별표. 약한 비교로 일치하면 304를 돌려준다.
+        schema: { type: string }
     get:
       operationId: getSiteSnapshot
       summary: 한 시점의 공개 글과 사이트 설정을 읽는다.
-      parameters:
-        - name: blog
-          in: path
-          required: true
-          description: 블로그의 slug.
-          schema: { type: string, minLength: 1 }
-        - name: If-None-Match
-          in: header
-          description: 이전 ETag 목록 또는 별표. 약한 비교로 일치하면 304를 돌려준다.
-          schema: { type: string }
       responses:
         '200':
           description: 사이트를 만드는 데 필요한 공개 데이터.
@@ -48,11 +48,41 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '405':
+          description: 읽기 요청이 아니다.
+          headers:
+            Allow:
+              description: 쓸 수 있는 메서드.
+              required: true
+              schema: { type: string, const: 'GET, HEAD' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '500':
           description: 스냅샷을 만들 수 없다.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+    head:
+      operationId: checkSiteSnapshot
+      summary: 본문 없이 스냅샷의 ETag만 읽는다.
+      responses:
+        '200':
+          description: 지금 스냅샷의 헤더. 본문은 없다.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            Vary: { $ref: '#/components/headers/Vary' }
+        '304':
+          description: 저장해 둔 응답을 그대로 쓸 수 있다. 본문은 없다.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            Vary: { $ref: '#/components/headers/Vary' }
+        '404':
+          description: 해당 블로그가 없다. 본문은 없다.
+        '500':
+          description: 스냅샷을 만들 수 없다. 본문은 없다.
 components:
   headers:
     ETag:
