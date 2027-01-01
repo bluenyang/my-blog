@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 01: 뼈대와 도구
 
-상태: 승인됨 (2027-01-02)
+상태: 구현 끝 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `feat/v0.2.0-skeleton` (스택: `docs/v0.2.0-intent` 위)
 
@@ -16,12 +16,12 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 작업 단위 (커밋 단위)
 
-- [ ] `build(server): start go module` `go 1.27`
-- [ ] `feat(server): load configuration from environment` 잘못된 값은 모두 모아 한 번에 알린다. 꼭 필요한 값과 비밀값은 그것을 처음 쓰는 plan 02에서 더한다
-- [ ] `feat(server): serve health endpoints` `serve`, `healthcheck`, 시간 제한, 종료 신호를 받으면 처리 중인 요청을 마치고 멈춤
-- [ ] `feat(server): log requests` `slog` JSON. 경로, 상태, 걸린 시간
-- [ ] `ci: run go checks` 이미 있는 Go 작업 확인, `govulncheck` 추가
-- [ ] `docs: describe running the server`
+- [x] `build(server): start go module` `go 1.27`. `toolchain`은 표준 라이브러리 취약점이 고쳐진 1.27.5
+- [x] `feat(server): load configuration from environment` 잘못된 값은 모두 모아 한 번에 알린다. 꼭 필요한 값과 비밀값은 그것을 처음 쓰는 plan 02에서 더한다
+- [x] `feat(server): serve health endpoints` `serve`, `healthcheck`, 시간 제한, 종료 신호를 받으면 처리 중인 요청을 마치고 멈춤
+- [x] `feat(server): log requests` `slog` JSON. 경로, 상태, 걸린 시간
+- [x] `ci: run go checks` 이미 있는 Go 작업 확인, `govulncheck` 추가
+- [x] `docs: describe running the server`
 
 명령은 표준 `flag`로 나눈다. CLI 라이브러리를 들이지 않는다. `/readyz`는 DB가 생기는 plan 02에서 만든다.
 
@@ -37,5 +37,5 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 완료 기준
 
-- [ ] `go run ./cmd/blogd serve`가 뜨고 `healthcheck`가 0으로 끝난다
-- [ ] pre-commit 훅과 CI에서 golangci-lint가 실제로 돈다
+- [x] `go run ./cmd/blogd serve`가 뜨고 `healthcheck`가 0으로 끝난다
+- [x] pre-commit 훅과 CI에서 golangci-lint가 실제로 돈다
