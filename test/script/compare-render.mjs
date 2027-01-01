@@ -1,7 +1,9 @@
 // script/compare-render.mjs가 지금 사이트의 장식은 무시하고 본문이 다른 곳은 찾는지 확인한다.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-import { compare, liveBody, outline, parse } from '../../script/compare-render.mjs';
+import { compare, liveBody, outline, parse, readPosts } from '../../script/compare-render.mjs';
 
 // 지금 사이트처럼 아이콘, 복사 버튼, 이미지 설명, 코드와 콜아웃의 머리가 붙어 있다
 const page = (body) => `<main class="x">다른 main</main>
@@ -30,3 +32,16 @@ assert.deepEqual(kinds(liveBase, oursBase.replace('첫 걸음</h2>', '다른 제
 assert.deepEqual(kinds(liveBase, oursBase.replace('a &lt; b', 'a')), ['코드 내용']);
 assert.deepEqual(kinds(liveBase, oursBase.replace(/<img[^>]*>/, '')), ['이미지 수']);
 assert.deepEqual(kinds('<p>**굵게**를</p>', '<p><strong>굵게</strong>를</p>'), ['강조']);
+
+// 잘못된 입력을 "다른 글 0편"으로 끝내지 않는다. 사이트에는 묻지 않고 끝난다
+assert.deepEqual(readPosts('{"number":1}\n{"number":2}\n'), [{ number: 1 }, { number: 2 }]);
+assert.throws(() => readPosts('{"number":1}\n{"number":2}\n{"number":1}\n'), /1번 글이 두 번/);
+const script = fileURLToPath(new URL('../../script/compare-render.mjs', import.meta.url));
+for (const input of ['', '\n \n', '{"number":1}\n{"number":1}\n', '{"number":']) {
+  const run = spawnSync(process.execPath, [script, 'http://127.0.0.1:1'], {
+    input,
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 2, `${JSON.stringify(input)}: ${run.stderr}`);
+  assert.equal(run.stdout, '');
+}

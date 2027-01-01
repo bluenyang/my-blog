@@ -1,9 +1,10 @@
-// 가져온 글의 HTML을 지금 사이트의 글과 비교한다. 다른 곳이 있으면 1로 끝난다.
+// 가져온 글의 HTML을 지금 사이트의 글과 비교한다. 다른 곳이 있으면 1, 입력이 잘못됐으면 2로 끝난다.
 //   node script/compare-render.mjs https://blog.example.com < posts.ndjson
 //
 // posts.ndjson은 한 줄에 글 하나다: {"number", "slug", "publishedAt", "html"}
-//   psql "$BLOGD_DATABASE_URL" -tAc "SELECT json_build_object('number', number, 'slug', slug,
-//     'publishedAt', published_at, 'html', content_html) FROM posts ORDER BY number" > posts.ndjson
+//   psql "$BLOGD_DATABASE_URL" -tAc "SELECT json_build_object('number', p.number, 'slug', p.slug,
+//     'publishedAt', p.published_at, 'html', p.content_html) FROM posts p JOIN blogs b ON b.id = p.blog_id
+//     WHERE b.slug = 'example' AND p.status = 'published' AND p.visibility = 'public' ORDER BY p.number" > posts.ndjson
 //
 // 제목의 id는 사이트와 만드는 규칙이 달라 수만 세고 다른 곳으로 치지 않는다.
 import { readFileSync } from 'node:fs';
@@ -215,16 +216,35 @@ async function get(url) {
   }
 }
 
+/** 비교하지 않은 글이 있는데 같다고 끝나지 않게, 비었거나 번호가 겹치는 입력은 거절한다. */
+export function readPosts(input) {
+  const posts = input
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((line) => JSON.parse(line));
+  if (posts.length === 0) throw new Error('입력에 글이 없다');
+  const seen = new Set();
+  for (const { number } of posts) {
+    if (seen.has(number))
+      throw new Error(`${number}번 글이 두 번 나온다. 블로그 하나만 골랐는지 본다`);
+    seen.add(number);
+  }
+  return posts;
+}
+
 async function main() {
   const site = process.argv[2]?.replace(/\/+$/, '');
   if (!site) {
     console.error('usage: node script/compare-render.mjs <사이트 주소> < posts.ndjson');
     return 2;
   }
-  const posts = readFileSync(0, 'utf8')
-    .split('\n')
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
+  let posts;
+  try {
+    posts = readPosts(readFileSync(0, 'utf8'));
+  } catch (error) {
+    console.error(error.message);
+    return 2;
+  }
   const results = new Map();
   const queue = [...posts];
   const worker = async () => {

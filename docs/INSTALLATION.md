@@ -77,7 +77,7 @@ docker compose run --rm server import directus --blog bluenyang   # 컨테이너
 가져온 글을 지금 사이트와 비교하려면 저장소 루트에서 돌린다. 다른 곳이 있으면 목록을 보여 준다.
 
 ```bash
-psql "$BLOGD_DATABASE_URL" -tAc "SELECT json_build_object('number', number, 'slug', slug, 'publishedAt', published_at, 'html', content_html) FROM posts WHERE status = 'published' ORDER BY number" > /tmp/posts.ndjson
+psql "$BLOGD_DATABASE_URL" -tAc "SELECT json_build_object('number', p.number, 'slug', p.slug, 'publishedAt', p.published_at, 'html', p.content_html) FROM posts p JOIN blogs b ON b.id = p.blog_id WHERE b.slug = 'bluenyang' AND p.status = 'published' AND p.visibility = 'public' ORDER BY p.number" > /tmp/posts.ndjson
 node script/compare-render.mjs https://blog.bluenyang.kr < /tmp/posts.ndjson
 ```
 
