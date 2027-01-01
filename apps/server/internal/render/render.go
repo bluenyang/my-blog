@@ -1,4 +1,4 @@
-// Package render는 저장할 때 본문과 목차를 함께 만든다.
+// Package render는 저장할 때 본문과 목차, 읽는 시간을 함께 만든다.
 package render
 
 import (
@@ -37,6 +37,7 @@ type Heading struct {
 type Result struct {
 	HTML             string
 	TOC              []Heading
+	ReadingMinutes   int
 	UnresolvedImages []string
 }
 
@@ -114,6 +115,7 @@ func (r *Renderer) Render(markdown string, resolve ResolveImage) (Result, error)
 		if root != nil {
 			result.HTML = content
 			result.TOC = tableOfContents(root)
+			result.ReadingMinutes = readingMinutes(content)
 			return result, nil
 		}
 	}
