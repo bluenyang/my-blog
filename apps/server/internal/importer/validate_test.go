@@ -82,6 +82,13 @@ func TestValidate(t *testing.T) {
 		{"없는 상위 아래의 하위", func(c *directus.Content) {
 			c.Navigations = []directus.Navigation{{ID: "n1", Label: "아래", ParentID: ptr("n2")}, {ID: "n2", Label: "위", ParentID: ptr("gone")}}
 		}, []string{`navigation "아래"`, `navigation "위"`}},
+		{"내비게이션 주소", func(c *directus.Content) {
+			c.Navigations = []directus.Navigation{
+				{ID: "n1", Label: "묶음"},
+				{ID: "n2", Label: "나쁜 링크", URL: ptr("javascript:alert(1)")},
+				{ID: "n3", Label: "좋은 링크", URL: ptr("/tags")},
+			}
+		}, []string{`navigation "나쁜 링크": url must be`}},
 		{"블로그 주소 없음", func(c *directus.Content) { c.Blog.URL = nil }, []string{"no url"}},
 		{
 			"모르는 라이선스", func(c *directus.Content) { c.Settings = &directus.Settings{ChangeContent: ptr("maybe")} },
@@ -152,5 +159,18 @@ func TestValidateFills(t *testing.T) {
 	}
 	if got.blog.PublicUrl != "https://blog.example.com" || got.blog.ChangePolicy != "noDerivative" || got.blog.CclEnabled {
 		t.Errorf("blog = %+v", got.blog)
+	}
+}
+
+func TestValidLink(t *testing.T) {
+	t.Parallel()
+	for link, want := range map[string]bool{
+		"": true, "/posts": true, "about#me": true, "https://git.example.com/a?b=c": true, "HTTP://example.com": true, "mailto:me@example.com": true,
+		"javascript:alert(1)": false, "JavaScript:alert(1)": false, " javascript:alert(1)": false, "java\nscript:alert(1)": false,
+		"data:text/html,x": false, "vbscript:x": false, "ftp://example.com": false,
+	} {
+		if got := validLink(link); got != want {
+			t.Errorf("validLink(%q) = %v", link, got)
+		}
 	}
 }

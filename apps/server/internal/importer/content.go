@@ -3,6 +3,7 @@ package importer
 import (
 	"cmp"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -58,6 +59,11 @@ func validate(source directus.Content) (*content, []string) {
 		func(c directus.Category) (id, parent, name string) { return c.ID, deref(c.ParentID), c.Slug })
 	v.content.navigations = parentsFirst(v, "navigation", source.Navigations,
 		func(n directus.Navigation) (id, parent, name string) { return n.ID, deref(n.ParentID), n.Label })
+	for _, n := range source.Navigations {
+		if !validLink(deref(n.URL)) {
+			v.problem("navigation %q: url must be relative, http, https or mailto: %q", n.Label, deref(n.URL))
+		}
+	}
 
 	for _, p := range source.Posts {
 		v.content.maxNumber = max(v.content.maxNumber, p.Number)
@@ -180,6 +186,12 @@ func (v *validator) post(source directus.Content, p directus.Post) {
 	if len(v.problems) == before {
 		v.content.posts = append(v.content.posts, out)
 	}
+}
+
+// validLink는 사이드바에 그대로 걸 주소인지 본다. javascript: 같은 것은 누르면 블로그에서 돈다.
+func validLink(link string) bool {
+	u, err := url.Parse(link)
+	return err == nil && slices.Contains([]string{"", "http", "https", "mailto"}, u.Scheme)
 }
 
 // parentsFirst는 상위를 먼저 만들 수 있게 줄 세운다. 서로를 상위로 가리키거나 상위가 없으면 문제로 적는다.

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -199,6 +200,19 @@ func TestBodyProblems(t *testing.T) {
 		if !ok || len(problems.Problems) != 1 || !strings.HasPrefix(problems.Problems[0], "post 2: ") || !strings.Contains(problems.Problems[0], tt.want) {
 			t.Errorf("%s: Run() error = %v, want %q", tt.name, err, tt.want)
 		}
+	}
+	f.expect(t, `SELECT slug FROM blogs`)
+}
+
+// 내비게이션이 Directus를 가리키면 Directus를 내린 뒤 끊어진다.
+func TestNavigationToDirectus(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.source.Set("navigations", "nav-child", "url", f.source.URL+"/assets/asset-small")
+	_, err := f.importer.Run(t.Context(), "sample")
+	problems, ok := errors.AsType[*importer.ProblemsError](err)
+	if !ok || !slices.Equal(problems.Problems, []string{`navigation "저장소": url points to directus`}) {
+		t.Errorf("Run() error = %v", err)
 	}
 	f.expect(t, `SELECT slug FROM blogs`)
 }

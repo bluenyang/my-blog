@@ -58,6 +58,11 @@ func (p *preparer) findImages() (usedBy map[string][]string, problems []string) 
 	for _, s := range p.content.series {
 		use(deref(s.Thumbnail), "series "+s.Slug)
 	}
+	for _, n := range p.content.navigations {
+		if p.source.Count(deref(n.URL)) > 0 {
+			problems = append(problems, fmt.Sprintf("navigation %q: url points to directus", n.Label))
+		}
+	}
 	for _, post := range p.content.posts {
 		where := fmt.Sprintf("post %d", post.Number)
 		use(deref(post.Thumbnail), where)
