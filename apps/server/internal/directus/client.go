@@ -19,7 +19,6 @@ const (
 	// maxInFlight는 한꺼번에 보내는 요청 수다. 지금 사이트도 같은 Directus에서 글을 읽는다.
 	maxInFlight = 4
 	maxAttempts = 4
-	pageSize    = 100
 	maxJSON     = 32 << 20
 	// MaxAsset은 받을 파일 하나의 한도다. 지금 가장 큰 이미지는 5.7MB다.
 	MaxAsset = 32 << 20
@@ -124,50 +123,38 @@ func (c *Client) once(ctx context.Context, target string, limit int64) ([]byte, 
 	return body, nil
 }
 
-// list는 조건에 맞는 항목을 모두 읽는다.
+// list는 조건에 맞는 항목을 요청 하나로 모두 읽는다. 나눠 읽으면 그 사이에 목록이 바뀌었을 때
+// 수는 맞아도 빠진 항목이 생기고, 숨긴 글이 빠지면 사라진 글로 알고 계속 공개한다.
 // 서버가 한 번에 주는 수를 제한할 수 있어, 서버가 센 수만큼 받았는지 확인한다.
 func list[T any](ctx context.Context, c *Client, path, fields string, filter url.Values) ([]T, error) {
-	var items []T
-	for {
-		query := url.Values{
-			"fields": {fields},
-			"sort":   {"id"},
-			"limit":  {strconv.Itoa(pageSize)},
-			"offset": {strconv.Itoa(len(items))},
-			"meta":   {"filter_count"},
-		}
-		for key, values := range filter {
-			query[key] = values
-		}
-		body, err := c.get(ctx, path, query, maxJSON)
-		if err != nil {
-			return nil, err
-		}
-		var page struct {
-			Data []T `json:"data"`
-			Meta struct {
-				FilterCount *int `json:"filter_count"`
-			} `json:"meta"`
-		}
-		if err := json.Unmarshal(body, &page); err != nil {
-			return nil, fmt.Errorf("directus: GET %s: decode: %w", path, err)
-		}
-		// 빠진 것을 빈 목록으로 읽으면 있던 것을 사라졌다고 보고 지운다
-		if page.Data == nil {
-			return nil, fmt.Errorf("directus: GET %s: no data in response", path)
-		}
-		if page.Meta.FilterCount == nil {
-			return nil, fmt.Errorf("directus: GET %s: no filter_count in response", path)
-		}
-		want := *page.Meta.FilterCount
-		items = append(items, page.Data...)
-		if len(items) == want {
-			return items, nil
-		}
-		if len(page.Data) == 0 || len(items) > want {
-			return nil, fmt.Errorf("directus: GET %s: got %d items, want %d", path, len(items), want)
-		}
+	query := url.Values{"fields": {fields}, "sort": {"id"}, "limit": {"-1"}, "meta": {"filter_count"}}
+	for key, values := range filter {
+		query[key] = values
 	}
+	body, err := c.get(ctx, path, query, maxJSON)
+	if err != nil {
+		return nil, err
+	}
+	var page struct {
+		Data []T `json:"data"`
+		Meta struct {
+			FilterCount *int `json:"filter_count"`
+		} `json:"meta"`
+	}
+	if err := json.Unmarshal(body, &page); err != nil {
+		return nil, fmt.Errorf("directus: GET %s: decode: %w", path, err)
+	}
+	// 빠진 것을 빈 목록으로 읽으면 있던 것을 사라졌다고 보고 지운다
+	if page.Data == nil {
+		return nil, fmt.Errorf("directus: GET %s: no data in response", path)
+	}
+	if page.Meta.FilterCount == nil {
+		return nil, fmt.Errorf("directus: GET %s: no filter_count in response", path)
+	}
+	if want := *page.Meta.FilterCount; len(page.Data) != want {
+		return nil, fmt.Errorf("directus: GET %s: got %d items, want %d", path, len(page.Data), want)
+	}
+	return page.Data, nil
 }
 
 // Transform은 Directus가 이미지를 바꿔 주는 방법이다. Height가 있으면 가운데를 잘라 맞춘다.

@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"net/http/httputil"
 	"net/url"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -55,44 +54,47 @@ func TestTimeUnmarshal(t *testing.T) {
 	}
 }
 
-// 한 쪽을 넘는 목록도 빠짐없이, 겹치지 않게 읽는다. 서버가 달라는 수보다 적게 줄 수도 있다.
-func TestContentPages(t *testing.T) {
+// 긴 목록도 요청 하나로 읽는다. 나눠 읽으면 그 사이에 바뀐 목록에서 숨긴 글을 놓칠 수 있다.
+// 서버가 달라는 수보다 적게 주면 다 읽은 것으로 치지 않는다.
+func TestContentLongList(t *testing.T) {
 	t.Parallel()
-	for _, serverLimit := range []int{100, 37} {
-		t.Run(strconv.Itoa(serverLimit), func(t *testing.T) {
-			t.Parallel()
-			source := directustest.New(t)
-			source.Edit("tags", func(items []directustest.Item) []directustest.Item {
-				for i := range 250 {
-					id := fmt.Sprintf("many-%d", i)
-					items = append(items, directustest.Item{"id": id, "blog_id": "blog-1", "slug": id, "name": "많은 태그"})
-				}
-				return items
-			})
-			target, err := url.Parse(source.URL)
-			if err != nil {
-				t.Fatal(err)
-			}
-			front := httptest.NewServer(&httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
-				r.SetURL(target)
-				query := r.Out.URL.Query()
-				query.Set("limit", strconv.Itoa(serverLimit))
-				r.Out.URL.RawQuery = query.Encode()
-			}})
-			t.Cleanup(front.Close)
+	source := directustest.New(t)
+	source.Edit("tags", func(items []directustest.Item) []directustest.Item {
+		for i := range 250 {
+			id := fmt.Sprintf("many-%d", i)
+			items = append(items, directustest.Item{"id": id, "blog_id": "blog-1", "slug": id, "name": "많은 태그"})
+		}
+		return items
+	})
+	content, err := client(source).Content(t.Context(), "sample")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(content.Tags) != 253 {
+		t.Errorf("got %d tags, want 253", len(content.Tags))
+	}
+	read := map[string]int{}
+	for _, request := range source.Requests() {
+		path, _, _ := strings.Cut(request, "?")
+		read[path]++
+		if read[path] > 1 {
+			t.Errorf("%s was read more than once", path)
+		}
+	}
 
-			content, err := directus.New(front.URL, "").Content(t.Context(), "sample")
-			if err != nil {
-				t.Fatal(err)
-			}
-			seen := map[string]bool{}
-			for _, tag := range content.Tags {
-				seen[tag.ID] = true
-			}
-			if len(content.Tags) != 253 || len(seen) != 253 {
-				t.Errorf("got %d tags, %d distinct, want 253", len(content.Tags), len(seen))
-			}
-		})
+	target, err := url.Parse(source.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	capped := httptest.NewServer(&httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) {
+		r.SetURL(target)
+		query := r.Out.URL.Query()
+		query.Set("limit", "100")
+		r.Out.URL.RawQuery = query.Encode()
+	}})
+	t.Cleanup(capped.Close)
+	if _, err := directus.New(capped.URL, "").Content(t.Context(), "sample"); err == nil || !strings.Contains(err.Error(), "got 100 items, want 253") {
+		t.Errorf("capped server: error = %v", err)
 	}
 }
 

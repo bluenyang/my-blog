@@ -150,6 +150,9 @@ func (s *Server) serveItems(w http.ResponseWriter, r *http.Request, items []Item
 	}
 	offset, _ := strconv.Atoi(query.Get("offset"))
 	limit, _ := strconv.Atoi(query.Get("limit"))
+	if limit < 0 {
+		limit = len(matched)
+	}
 	page := matched[min(offset, len(matched)):min(offset+limit, len(matched))]
 	body, err := json.Marshal(map[string]any{"data": page, "meta": map[string]any{"filter_count": len(matched)}})
 	if err != nil {
