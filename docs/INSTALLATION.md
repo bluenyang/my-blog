@@ -9,7 +9,7 @@
 | Node                        | `.node-version` (24)                         | web, 도구                             |
 | pnpm                        | `package.json`의 `packageManager` (corepack) | JS 워크스페이스                       |
 | Go                          | `apps/server/go.mod`                         | server                                |
-| golangci-lint               | v2                                           | Go 포맷, 린트                         |
+| golangci-lint               | 2.16 (CI와 같은 버전)                        | Go 포맷, 린트                         |
 | Docker (compose v2.24 이상) |                                              | 의존 서비스, 배포, SysML 모델 검증    |
 | trufflehog                  | 선택 (없으면 Docker 이미지로 실행)           | pre-push 비밀값 검사                  |
 | codex, agy                  | 선택                                         | 리뷰, 시나리오 테스트 (AGENTS.md 3절) |
@@ -61,6 +61,7 @@ docker compose pull && docker compose up -d
 | `GATEWAY_ALLOW`                                           | gateway     | 접근을 허용할 대역 (기본 `10.73.0.0/16`)                    |
 | `DATA_NETWORK`, `STORAGE_NETWORK`                         | compose     | Postgres, MinIO가 있는 외부 네트워크 이름                   |
 | `BLOGD_HTTP_ADDR`                                         | server      | 듣는 주소 (기본 `:8080`)                                    |
+| `BLOGD_LOG_LEVEL`                                         | server      | `debug`, `info`, `warn`, `error` (기본 `info`)              |
 | `BLOGD_DATABASE_URL`                                      | server      | PostgreSQL 접속 문자열                                      |
 | `BLOGD_S3_ENDPOINT`, `BLOGD_S3_REGION`, `BLOGD_S3_BUCKET` | server      | 미디어 저장소                                               |
 | `BLOGD_S3_ACCESS_KEY`, `BLOGD_S3_SECRET_KEY`              | server      | 미디어 저장소 자격 증명                                     |
