@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -19,6 +21,10 @@ type Reader struct {
 // Snapshot은 버전 확인과 본문 조회 사이에 발행이 일어나도 같은 시점의 값을 준다.
 // skip이 참이면 나머지 조회를 생략하고 nil을 돌려준다.
 func (r Reader) Snapshot(ctx context.Context, slug string, skip func(version int64, mediaURL string) bool) (*SiteSnapshot, error) {
+	// PostgreSQL은 이런 글자를 받지 않아 조회하면 오류가 난다
+	if !utf8.ValidString(slug) || strings.ContainsRune(slug, 0) {
+		return nil, ErrBlogNotFound
+	}
 	var rows snapshotRows
 	var skipped bool
 	opts := pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}

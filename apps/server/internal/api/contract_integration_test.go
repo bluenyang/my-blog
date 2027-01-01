@@ -315,6 +315,10 @@ func TestErrorsFollowContract(t *testing.T) {
 		t.Errorf("HEAD = %d %q", res.status, res.body)
 	}
 
+	for _, slug := range []string{"%00", "a%00b", "%ff"} {
+		problem(request(t, http.MethodGet, base+"/v1/blogs/"+slug+"/snapshot"), http.StatusNotFound)
+	}
+
 	post := request(t, http.MethodPost, base+"/v1/blogs/empty/snapshot")
 	problem(post, http.StatusMethodNotAllowed)
 	if allow := post.header.Get("Allow"); allow != "GET, HEAD" {

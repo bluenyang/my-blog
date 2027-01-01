@@ -111,12 +111,12 @@ func snapshotETag(slug string, version int64, mediaURL string) string {
 
 func matchesETag(values []string, tag string) bool {
 	want := strings.Trim(strings.TrimPrefix(tag, "W/"), `"`)
+	if len(values) == 1 && strings.TrimSpace(values[0]) == "*" {
+		return true
+	}
 	for _, value := range values {
 		for value != "" {
 			value = strings.TrimLeft(value, " \t,")
-			if strings.TrimSpace(value) == "*" {
-				return true
-			}
 			// 따옴표 안의 쉼표도 태그의 일부다.
 			value = strings.TrimPrefix(value, "W/")
 			if !strings.HasPrefix(value, `"`) {

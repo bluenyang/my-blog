@@ -9,6 +9,7 @@ func TestMatchesETag(t *testing.T) {
 	}{
 		{nil, false},
 		{[]string{"*"}, true},
+		{[]string{`"x", *`}, false},
 		{[]string{`"abc"`}, true},
 		{[]string{`W/"other", W/"abc"`}, true},
 		{[]string{`"more,here"`, ` "abc" , "other"`}, true},
