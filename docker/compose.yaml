@@ -40,6 +40,7 @@ services:
   gateway:
     image: caddy:2-alpine
     restart: unless-stopped
+    user: '65532:65532'
     environment:
       GATEWAY_ALLOW: ${GATEWAY_ALLOW:-10.73.0.0/16}
     ports:
