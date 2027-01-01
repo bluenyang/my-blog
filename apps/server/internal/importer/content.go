@@ -39,6 +39,8 @@ type post struct {
 	series   string // 시리즈에 없으면 비어 있다
 	tags     []string
 	rendered render.Result
+	// markdown은 이미지 주소를 바꾼 원문이다.
+	markdown string
 }
 
 var changePolicies = map[string]string{

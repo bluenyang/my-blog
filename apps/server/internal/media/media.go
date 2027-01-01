@@ -171,12 +171,15 @@ func sameShape(info Info, width, height int) bool {
 	return diff > -2 && diff < 2
 }
 
-// URLs는 공개 주소를 만든다. 변형본이 있으면 원본의 주소는 내보내지 않는다.
+// OriginalURL은 원본의 공개 주소다.
+func (i Image) OriginalURL(base string) string { return strings.TrimRight(base, "/") + "/" + i.Key }
+
+// URLs는 독자에게 보일 주소를 만든다. 변형본이 있으면 원본의 주소는 쓰지 않는다.
 func (i Image) URLs(base string) (src, srcset string) {
-	base = strings.TrimRight(base, "/") + "/"
 	if len(i.Variants) == 0 {
-		return base + i.Key, ""
+		return i.OriginalURL(base), ""
 	}
+	base = strings.TrimRight(base, "/") + "/"
 	list := make([]string, len(i.Variants))
 	for n, v := range i.Variants {
 		src = base + v.Key

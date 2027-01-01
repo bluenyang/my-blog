@@ -152,7 +152,7 @@ func (p *preparer) saveImages(ctx context.Context, usedBy map[string][]string) e
 	return problemsError(problems)
 }
 
-// render는 본문을 만든다. 이미지가 하나라도 빠진 글은 저장하지 않게 문제로 돌려준다.
+// render는 본문을 만들고 원문의 이미지 주소를 바꾼다. 이미지가 하나라도 빠진 글은 저장하지 않게 문제로 돌려준다.
 func (p *preparer) render() (problems []string) {
 	for _, post := range p.content.posts {
 		result, err := p.renderer.Render(deref(post.Content), p.resolve)
@@ -162,6 +162,9 @@ func (p *preparer) render() (problems []string) {
 		if err == nil && p.source.Count(result.HTML) > 0 {
 			err = errors.New("directus urls are left in the html")
 		}
+		if err == nil {
+			post.markdown, err = p.rewrite(deref(post.Content), result.HTML)
+		}
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("post %d: %v", post.Number, err))
 			continue
@@ -169,6 +172,41 @@ func (p *preparer) render() (problems []string) {
 		post.rendered = result
 	}
 	return problems
+}
+
+// rewrite는 원문의 Directus 주소를 원본 파일의 공개 주소로 바꾼다. Directus를 내린 뒤에도 편집기가 이 원문을 쓴다.
+// 글자로 찾아 바꾸므로, 바꾼 원문으로 만든 HTML이 html과 같은지 확인한다.
+func (p *preparer) rewrite(markdown, html string) (string, error) {
+	images := map[string]media.Image{}
+	out := p.source.ReplaceAssets(markdown, func(id string) (string, bool) {
+		image, ok := p.content.images[id]
+		if !ok {
+			return "", false
+		}
+		address := image.OriginalURL(p.mediaURL)
+		images[address] = image
+		return address, true
+	})
+	result, err := p.renderer.Render(out, func(src string) (render.Image, bool) {
+		u, err := url.Parse(src)
+		if err != nil {
+			return render.Image{}, false
+		}
+		query := u.Query()
+		u.RawQuery, u.Fragment = "", ""
+		image, ok := images[u.String()]
+		if !ok {
+			return render.Image{}, false
+		}
+		return p.show(image, query), true
+	})
+	if err != nil {
+		return "", err
+	}
+	if result.HTML != html || p.source.Count(out) > 0 {
+		return "", errors.New("image urls in the markdown could not be replaced")
+	}
+	return out, nil
 }
 
 func (p *preparer) resolve(src string) (render.Image, bool) {
@@ -180,10 +218,14 @@ func (p *preparer) resolve(src string) (render.Image, bool) {
 	if !ok {
 		return render.Image{}, false
 	}
-	out := render.Image{Width: image.Width, Height: image.Height}
+	return p.show(image, query), true
+}
+
+// show는 본문에 넣을 주소와 크기를 정한다.
+func (p *preparer) show(image media.Image, query url.Values) (out render.Image) {
 	out.URL, out.Srcset = image.URLs(p.mediaURL)
 	out.Width, out.Height = displaySize(image, query)
-	return out, true
+	return out
 }
 
 // displaySize는 작성자가 주소에 ?width=120처럼 적어 둔 크기를 지킨다. 지금 사이트에서는 그 크기로 보인다.

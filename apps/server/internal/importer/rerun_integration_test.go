@@ -5,6 +5,7 @@ package importer_test
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -523,4 +524,56 @@ func TestNextPostNumber(t *testing.T) {
 	f.remove("posts", "post-5")
 	f.run(t)
 	f.expect(t, next, "41")
+}
+
+// content_md도 공개 API로 나간다(ARCHITECTURE.md 2절). Directus를 내린 뒤에도 쓸 수 있어야 한다.
+func TestMarkdownHasNoDirectusURL(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.expect(t, `SELECT number::text FROM posts WHERE strpos(content_md, '`+f.source.URL+`') > 0 ORDER BY number`)
+	// 작성자가 정한 크기는 남는다. 편집기가 이 원문을 다시 렌더링한다
+	md := f.query(t, `SELECT content_md FROM posts WHERE number = 1`)[0]
+	images := regexp.MustCompile(`!\[([^\]]*)\]\(https://media\.example\.com/(blogs/1/\w+\.\w+)(\?width=120)?\)`).FindAllStringSubmatch(md, -1)
+	if len(images) != 3 || images[2][1] != "작게 보이는 그림" || images[2][3] == "" {
+		t.Errorf("images = %q in\n%s", images, md)
+	}
+	for _, image := range images {
+		f.expect(t, `SELECT key FROM media WHERE key = '`+image[2]+`'`, image[2])
+	}
+}
+
+// 이미지를 어떻게 적었든 원문의 주소를 바꾸고, 바꾼 원문은 같은 본문이 된다.
+func TestMarkdownImageForms(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	upper := strings.Replace(f.source.URL, "http://", "HTTP://", 1)
+	f.source.Set("posts", "post-1", "content", strings.ReplaceAll(`가 ![](<{directus}/assets/asset-small?width=40> "제목") 나
+
+![이름][그림] ![][그림]
+
+![]({directus}/assets/asset-wide/name.png?height=50&fit=cover)![]({upper}/assets/asset-vector.svg#x)
+
+[그림]: {directus}/assets/asset-small.png`, "{directus}", f.source.URL))
+	f.source.Edit("posts", func(items []item) []item {
+		for _, i := range items {
+			if i["id"] == "post-1" {
+				i["content"] = strings.ReplaceAll(i["content"].(string), "{upper}", upper)
+			}
+		}
+		return items
+	})
+	f.run(t)
+	md := f.query(t, `SELECT content_md FROM posts WHERE number = 1`)[0]
+	md = regexp.MustCompile(`https://media\.example\.com/blogs/1/\w+`).ReplaceAllString(md, "{media}")
+	want := `가 ![](<{media}.png?width=40> "제목") 나
+
+![이름][그림] ![][그림]
+
+![]({media}.png?height=50&fit=cover)![]({media}.svg#x)
+
+[그림]: {media}.png`
+	if md != want {
+		t.Errorf("markdown\n%s\nwant\n%s", md, want)
+	}
 }

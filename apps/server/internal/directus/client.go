@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -30,14 +31,17 @@ type Client struct {
 	token string
 	http  *http.Client
 	slots chan struct{}
+	// assets는 글 안에서 파일 주소를 찾는다. 식별자와, 쿼리 앞까지의 나머지를 나눠 담는다.
+	assets *regexp.Regexp
 	// RetryDelay는 첫 재시도까지 기다리는 시간이다. 그다음부터 두 배씩 늘린다.
 	RetryDelay time.Duration
 }
 
 // New는 baseURL의 Directus를 읽는 클라이언트를 만든다. 공개로 읽을 수 있으면 token은 비워 둔다.
 func New(baseURL, token string) *Client {
+	base := strings.TrimRight(baseURL, "/")
 	return &Client{
-		base:  strings.TrimRight(baseURL, "/"),
+		base:  base,
 		token: token,
 		http: &http.Client{
 			Timeout: time.Minute,
@@ -45,6 +49,7 @@ func New(baseURL, token string) *Client {
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 		slots:      make(chan struct{}, maxInFlight),
+		assets:     regexp.MustCompile("(?i:" + regexp.QuoteMeta(base+"/assets/") + `)([\w-]+)([./][^\s?#()<>"'\\&\[\]]*)?`),
 		RetryDelay: time.Second,
 	}
 }
@@ -198,6 +203,17 @@ func (c *Client) AssetID(src string) (id string, query url.Values, ok bool) {
 	id, _, _ = strings.Cut(u.Path, "/")
 	id, _, _ = strings.Cut(id, ".")
 	return id, u.Query(), id != ""
+}
+
+// ReplaceAssets는 글자 안의 파일 주소를 바꾼다. 식별자 뒤의 이름은 버리고 쿼리는 남긴다.
+// resolve가 모르는 파일은 그대로 둔다.
+func (c *Client) ReplaceAssets(text string, resolve func(id string) (url string, ok bool)) string {
+	return c.assets.ReplaceAllStringFunc(text, func(src string) string {
+		if replaced, ok := resolve(c.assets.FindStringSubmatch(src)[1]); ok {
+			return replaced
+		}
+		return src
+	})
 }
 
 // Count는 글자 안에 이 Directus의 주소가 몇 번 나오는지 센다. http와 https, 대소문자를 가리지 않는다.

@@ -720,12 +720,11 @@ func (w *writer) buildPost(p *post, id int64, position int32) (db.Post, error) {
 	if err != nil {
 		return db.Post{}, err
 	}
-	markdown := deref(p.Content)
-	hash := sha256.Sum256([]byte(markdown))
+	hash := sha256.Sum256([]byte(p.markdown))
 	row := db.Post{
 		ID: id, BlogID: w.blogID, Number: p.Number, Slug: p.Slug, Title: p.Title, Summary: text(p.Summary),
 		Status: "published", Visibility: "public", AuthorID: w.users[deref(p.AuthorID)], CategoryID: w.categories.ids[p.category],
-		CoverMediaID: ref(w.media, p.Thumbnail), ContentMd: markdown, ContentHtml: p.rendered.HTML, Toc: toc,
+		CoverMediaID: ref(w.media, p.Thumbnail), ContentMd: p.markdown, ContentHtml: p.rendered.HTML, Toc: toc,
 		ReadingMinutes: toInt32(p.rendered.ReadingMinutes), ContentHash: hex.EncodeToString(hash[:]),
 		PublishedAt: timestamp(p.PublishedAt.Time), UpdatedAt: timestamp(p.UpdatedAt.Time),
 	}
