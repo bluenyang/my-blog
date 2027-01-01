@@ -50,7 +50,7 @@ type Renderer struct {
 func New() *Renderer {
 	md := goldmark.New(
 		goldmark.WithExtensions(
-			extension.Linkify, extension.TaskList,
+			extension.Linkify, extension.TaskList, extension.Footnote,
 			extension.NewTable(extension.WithTableCellAlignMethod(extension.TableCellAlignNone)),
 			cjkfriendly.CJKFriendlyEmphasisAndStrikethrough,
 		),
@@ -74,6 +74,10 @@ func (r nodes) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(ast.KindCodeBlock, r.renderCode)
 	reg.Register(ast.KindRawHTML, renderRaw)
 	reg.Register(ast.KindHTMLBlock, renderRaw)
+	reg.Register(ext.KindFootnote, renderFootnote)
+	reg.Register(ext.KindFootnoteList, renderFootnote)
+	reg.Register(ext.KindFootnoteLink, renderFootnote)
+	reg.Register(ext.KindFootnoteBacklink, renderFootnote)
 }
 
 // Render는 원문을 바꾸지 않는다. resolve가 nil이면 모든 이미지를 미해결로 남긴다.
@@ -87,6 +91,9 @@ func (r *Renderer) Render(markdown string, resolve ResolveImage) (Result, error)
 	}
 	if err := stripRawText(doc, source); err != nil {
 		return Result{}, fmt.Errorf("strip raw text: %w", err)
+	}
+	if err := pruneFootnotes(doc); err != nil {
+		return Result{}, fmt.Errorf("prune footnotes: %w", err)
 	}
 	var result Result
 	if err := result.prepare(doc, source, resolve); err != nil {
@@ -113,6 +120,7 @@ func (r *Renderer) Render(markdown string, resolve ResolveImage) (Result, error)
 	return Result{}, fmt.Errorf("unstable content html")
 }
 
+// 각주가 제목보다 뒤에 나와도 같은 id를 쓰지 않도록 먼저 자리를 잡는다.
 func (r *Result) prepare(doc ast.Node, source []byte, resolve ResolveImage) error {
 	ids := make(anchors)
 	var headings []*ast.Heading
@@ -122,6 +130,10 @@ func (r *Result) prepare(doc ast.Node, source []byte, resolve ResolveImage) erro
 			return ast.WalkContinue, nil
 		}
 		switch n := node.(type) {
+		case *ext.Footnote:
+			ids[footnoteID(n.Index)] = 1
+		case *ext.FootnoteLink:
+			ids[referenceID(n.Index, n.RefIndex)] = 1
 		case *ast.Heading:
 			headings = append(headings, n)
 		case *gridMarker:

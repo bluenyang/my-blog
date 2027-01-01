@@ -128,6 +128,10 @@ func writeHeadingText(title *strings.Builder, n *html.Node) {
 		title.WriteString(attribute(n, "alt"))
 	case "br", "hr":
 		title.WriteByte(' ')
+	case "a":
+		if strings.HasPrefix(attribute(n, "id"), "fnref-") {
+			return
+		}
 	}
 	for child := range n.ChildNodes() {
 		writeHeadingText(title, child)

@@ -21,6 +21,9 @@ func (r *Renderer) balance(content string) (string, *html.Node, error) {
 		for _, node := range nodes {
 			body.AppendChild(node)
 		}
+		if pass == 0 {
+			linkReferences(body)
+		}
 		for node := range body.ChildNodes() {
 			if err := html.Render(&buf, node); err != nil {
 				return "", nil, fmt.Errorf("write html: %w", err)

@@ -18,7 +18,7 @@ func rawText(tag string) bool {
 	return false
 }
 
-// 이미지의 대체 글까지 모두 본다. 남은 내용으로 제목을 정해야 하므로 먼저 부른다.
+// 이미지의 대체 글까지 모두 본다. 남은 내용으로 각주와 제목을 정해야 하므로 먼저 부른다.
 func stripRawText(doc ast.Node, source []byte) error {
 	return ast.Walk(doc, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if entering {
