@@ -2,16 +2,21 @@
 package api
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"time"
 )
 
-// NewHandler는 모든 경로를 묶은 핸들러를 만든다.
-func NewHandler(logger *slog.Logger) http.Handler {
+// readyTimeout은 준비됐는지 확인하는 시간이다. DB가 답하지 않아도 오케스트레이터가 기다리다 끊기 전에 답한다.
+const readyTimeout = 2 * time.Second
+
+// NewHandler는 모든 경로를 묶은 핸들러를 만든다. ready는 요청을 처리할 수 없으면 이유를 돌려준다.
+func NewHandler(logger *slog.Logger, ready func(context.Context) error) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
+	mux.HandleFunc("GET /readyz", handleReady(logger, ready))
 	return logRequests(logger, mux)
 }
 
@@ -19,6 +24,23 @@ func NewHandler(logger *slog.Logger) http.Handler {
 func handleHealth(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = io.WriteString(w, "ok\n")
+}
+
+// handleReady는 의존 서비스까지 준비됐는지 답한다. 이유에는 주소 같은 내부 값이 있어 로그에만 남긴다.
+func handleReady(logger *slog.Logger, ready func(context.Context) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), readyTimeout)
+		defer cancel()
+
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if err := ready(ctx); err != nil {
+			logger.WarnContext(ctx, "not ready", slog.Any("error", err))
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = io.WriteString(w, "not ready\n")
+			return
+		}
+		_, _ = io.WriteString(w, "ok\n")
+	}
 }
 
 func logRequests(logger *slog.Logger, next http.Handler) http.Handler {
@@ -38,7 +60,7 @@ func logRequests(logger *slog.Logger, next http.Handler) http.Handler {
 func logRequest(logger *slog.Logger, r *http.Request, rec *statusRecorder, duration time.Duration, completed bool) {
 	// 상태 확인은 몇 초마다 오므로 평소에는 남기지 않는다
 	level := slog.LevelInfo
-	if r.URL.Path == "/healthz" {
+	if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
 		level = slog.LevelDebug
 	}
 	// 쿼리 문자열에는 남기면 안 되는 값이 있을 수 있어 경로만 적는다

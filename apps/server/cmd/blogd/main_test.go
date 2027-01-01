@@ -23,6 +23,12 @@ func addrEnv(addr string) func(string) string {
 	return env(map[string]string{"BLOGD_HTTP_ADDR": addr})
 }
 
+// downURL은 아무도 듣지 않는 DB를 가리킨다.
+func downURL(t *testing.T) string {
+	t.Helper()
+	return "postgres://blogd:hunter2@" + freeAddr(t) + "/blogd?sslmode=disable"
+}
+
 func TestRunVersion(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	if err := run(t.Context(), []string{"version"}, env(nil), &stdout, &stderr); err != nil {
@@ -45,6 +51,9 @@ func TestRunUsage(t *testing.T) {
 		{"인자 없음", nil, errUsage},
 		{"모르는 명령", []string{"nope"}, errUsage},
 		{"남는 인자", []string{"version", "extra"}, errUsage},
+		{"migrate만", []string{"migrate"}, errUsage},
+		{"모르는 migrate", []string{"migrate", "redo"}, errUsage},
+		{"migrate의 남는 인자", []string{"migrate", "up", "extra"}, errUsage},
 		{"모르는 플래그", []string{"-nope"}, errUsage},
 		{"도움말", []string{"-h"}, flag.ErrHelp},
 	}
@@ -123,7 +132,9 @@ func TestServeErrors(t *testing.T) {
 		want string
 	}{
 		{"잘못된 설정", map[string]string{"BLOGD_LOG_LEVEL": "loud"}, "BLOGD_LOG_LEVEL"},
-		{"이미 쓰는 주소", map[string]string{"BLOGD_HTTP_ADDR": ln.Addr().String()}, "listen"},
+		{"DB 주소 없음", nil, "BLOGD_DATABASE_URL: required"},
+		{"잘못된 DB 주소", map[string]string{"BLOGD_DATABASE_URL": "nope"}, "invalid database url"},
+		{"이미 쓰는 주소", map[string]string{"BLOGD_HTTP_ADDR": ln.Addr().String(), "BLOGD_DATABASE_URL": downURL(t)}, "listen"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -138,15 +149,36 @@ func TestServeErrors(t *testing.T) {
 	}
 }
 
-// 띄우고, healthcheck로 확인하고, 신호 대신 ctx를 끝내 멈춘다.
+func TestMigrateErrors(t *testing.T) {
+	tests := []struct{ name, url, want string }{
+		{"DB 주소 없음", "", "BLOGD_DATABASE_URL: required"},
+		{"잘못된 DB 주소", "nope", "invalid database url"},
+		{"DB가 꺼짐", downURL(t), "connect"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, action := range []string{"up", "down", "status"} {
+				err := run(t.Context(), []string{"migrate", action}, env(map[string]string{"BLOGD_DATABASE_URL": tt.url}), io.Discard, io.Discard)
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Errorf("migrate %s error = %v, want it to contain %q", action, err, tt.want)
+				}
+				if err != nil && strings.Contains(err.Error(), "hunter2") {
+					t.Errorf("migrate %s error reveals the password: %v", action, err)
+				}
+			}
+		})
+	}
+}
+
+// DB가 꺼져 있어도 띄우고, healthcheck로 확인하고, 신호 대신 ctx를 끝내 멈춘다.
 func TestServeUntilCancelled(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	addr := freeAddr(t)
+	vars := map[string]string{"BLOGD_HTTP_ADDR": freeAddr(t), "BLOGD_DATABASE_URL": downURL(t)}
 	logs, stderr := io.Pipe()
 	served := make(chan error, 1)
 	go func() {
-		err := run(ctx, []string{"serve"}, addrEnv(addr), io.Discard, stderr)
+		err := run(ctx, []string{"serve"}, env(vars), io.Discard, stderr)
 		_ = stderr.Close()
 		served <- err
 	}()

@@ -112,10 +112,10 @@ blogd에 내장한다.
 ### 2.6 데이터 모델 (초안)
 
 ```
-blogs(id, slug, title, description, public_url, content_version, deployed_version, next_post_number, settings jsonb)
+blogs(id, slug, title, description, public_url, content_version, deployed_version, next_post_number, settings...)
 users(id, dex_subject, email, nickname, avatar_key)
 memberships(blog_id, user_id, role)               -- owner | editor | author
-posts(id, blog_id, number, slug, title, summary, summary_source, status,
+posts(id, blog_id, number, slug, title, summary, summary_source, status, visibility,
       status_before_delete, restore_until,
       content_md, content_html, toc jsonb, reading_minutes, content_hash,
       author_id, category_id, series_id, series_position,
@@ -127,15 +127,17 @@ tags(id, blog_id, slug, name)
 series(id, blog_id, slug, name, description, icon, cover_media_id)
 post_tags(blog_id, post_id, tag_id)
 navigations(id, blog_id, parent_id, label, url, icon, sort)
-media(id, blog_id, bucket, key, mime, width, height, variants jsonb, alt)
+media(id, blog_id, key, content_hash, mime, width, height, variants jsonb, alt)
 outbox(id, blog_id, trigger, job, payload jsonb, attempts, run_after, created_at, done_at)
 webhooks(blog_id, url, secret_ref, events)
 redirects(blog_id, from_path, to_path)
-legacy_ids(blog_id, entity, entity_id, directus_id)               -- 이전 검증용, 팀 이전 뒤 삭제
+legacy_ids(blog_id, entity, directus_id, user_id, category_id, tag_id, series_id, post_id, navigation_id, media_id)
+                                                   -- entity에 맞는 열 하나만 채운다. 이전 검증용, 팀 이전 뒤 삭제
 ```
 
 - 다른 블로그의 것을 참조할 수 없게 `(blog_id, id)` 복합 외래 키를 쓴다.
 - 읽기 API는 공개 필드만 고른 응답을 준다. `dex_subject`, `search_text` 같은 내부 값과 초안은 나가지 않는다.
+- 지금 있는 테이블과 열은 `apps/server/migrations/`가 원본이다. 위의 목록에는 나중 버전에서 더할 것(작업, 회원, 되살리기)도 들어 있다.
 - 모든 블로그 테이블에 `blog_id`, 모든 쿼리가 `blog_id`로 거른다.
 - 글은 카테고리 1개(필수), 시리즈 0~1개를 가진다. 글이 있는 카테고리는 지울 수 없다.
 - 발행한 글은 초안으로 되돌릴 수 있다. `published_at`은 처음 발행한 때로 남고 다시 발행해도 바뀌지 않는다.

@@ -11,12 +11,13 @@ func env(vars map[string]string) func(string) string {
 }
 
 func TestLoad(t *testing.T) {
+	defaults := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, DatabaseURL: NewSecret("")}
 	tests := []struct {
 		name string
 		vars map[string]string
 		want Config
 	}{
-		{"기본값", nil, Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo}},
+		{"기본값", nil, defaults},
 		{"빈 값은 기본값", map[string]string{"BLOGD_HTTP_ADDR": "", "BLOGD_LOG_LEVEL": ""}, Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo}},
 		{"포트만", map[string]string{"BLOGD_HTTP_ADDR": ":9000"}, Config{HTTPAddr: ":9000", LogLevel: slog.LevelInfo}},
 		{"IPv4 주소", map[string]string{"BLOGD_HTTP_ADDR": "127.0.0.1:9000"}, Config{HTTPAddr: "127.0.0.1:9000", LogLevel: slog.LevelInfo}},
@@ -104,4 +105,34 @@ func TestLoadRejectsLogLevel(t *testing.T) {
 			t.Errorf("Load(%q) error = %v", level, err)
 		}
 	}
+}
+
+func TestLoadRequired(t *testing.T) {
+	const url = "postgres://blogd:hunter2@localhost/blogd"
+	t.Run("있음", func(t *testing.T) {
+		cfg, err := Load(env(map[string]string{DatabaseURL: url}), DatabaseURL)
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		if got := cfg.DatabaseURL.Reveal(); got != url {
+			t.Errorf("DatabaseURL = %q, want %q", got, url)
+		}
+	})
+	t.Run("잘못된 값과 함께 알린다", func(t *testing.T) {
+		_, err := Load(env(map[string]string{"BLOGD_LOG_LEVEL": "loud"}), DatabaseURL, "BLOGD_OTHER")
+		if err == nil {
+			t.Fatal("Load() error = nil")
+		}
+		for _, want := range []string{"BLOGD_LOG_LEVEL", DatabaseURL + ": required", "BLOGD_OTHER: required"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("error %q does not contain %q", err, want)
+			}
+		}
+	})
+	t.Run("다른 오류에 값이 나오지 않는다", func(t *testing.T) {
+		_, err := Load(env(map[string]string{"BLOGD_LOG_LEVEL": "loud", DatabaseURL: url}), DatabaseURL)
+		if err == nil || strings.Contains(err.Error(), "hunter2") {
+			t.Errorf("error = %v", err)
+		}
+	})
 }

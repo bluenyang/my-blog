@@ -1,0 +1,14 @@
+# 쿼리에서 Go 코드를 만든다. script/sqlc.sh generate로 돌린다.
+version: '2'
+sql:
+  - engine: postgresql
+    schema:
+      - migrations
+      - internal/store/goose.sql
+    queries: internal/store/queries
+    gen:
+      go:
+        package: db
+        out: internal/store/db
+        sql_package: pgx/v5
+        omit_unused_structs: true
