@@ -164,14 +164,18 @@ func svgRootSize(el xml.StartElement) (width, height int) {
 			h = w * bh / bw
 		}
 	}
-	return int(math.Round(w)), int(math.Round(h))
+	return int(math.Round(min(w, tooLarge))), int(math.Round(min(h, tooLarge)))
 }
 
+// tooLarge는 한도를 넘는 길이다. 더 큰 값은 정수로 바꿀 수 없을 수 있어 여기까지만 센다.
+const tooLarge = maxPixels + 1
+
 // pixels는 px이나 단위 없는 길이만 읽는다. 100%처럼 화면에 따라 달라지는 값은 없는 것으로 본다.
+// 너무 큰 값은 없는 것으로 보지 않는다. viewBox의 크기로 바뀌어 한도를 지나가기 때문이다.
 func pixels(s string) float64 {
 	n, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(s), "px"), 64)
-	if err != nil || math.IsNaN(n) || n < 0 || n > 1<<20 {
+	if (err != nil && !errors.Is(err, strconv.ErrRange)) || math.IsNaN(n) || n < 0 {
 		return 0
 	}
-	return n
+	return min(n, tooLarge)
 }

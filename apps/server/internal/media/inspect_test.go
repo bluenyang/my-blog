@@ -144,6 +144,10 @@ func TestInspectHugeSize(t *testing.T) {
 		{"png", hugePNG(t, 1<<30, 1<<30)},
 		{"png 한도 바로 위", hugePNG(t, 8192, 8193)},
 		{"webp", extendedWebP(1<<24, 1<<24)},
+		{"svg 적힌 크기", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2000000" height="2000000" viewBox="0 0 100 100"/>`)},
+		{"svg 한쪽만 큼", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="2000000px" viewBox="0 0 100 100"/>`)},
+		{"svg 실수를 넘는 크기", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1e999" height="1e999" viewBox="0 0 100 100"/>`)},
+		{"svg 0에 가까운 viewBox", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="10" viewBox="0 0 1e-320 10"/>`)},
 		// 비율로 구한 높이가 DB의 integer를 넘는다
 		{"svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1000000" viewBox="0 0 1 1000000"/>`)},
 	}
