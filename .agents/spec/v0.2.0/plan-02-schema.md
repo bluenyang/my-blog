@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 02: 스키마와 저장소
 
-상태: 승인 대기
+상태: 승인됨 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `feat/v0.2.0-schema` (스택: plan 01 위)
 
@@ -26,6 +26,7 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 ## 작업 단위 (커밋 단위)
 
 - [ ] `feat(server): add content schema`
+- [ ] `feat(server): require the database url` 빠진 값은 이름을 모아 한 번에 알린다. 비밀값은 로그와 오류에 찍지 않는다
 - [ ] `feat(server): run migrations from the binary` goose를 라이브러리로 쓴다
 - [ ] `build(server): generate queries with sqlc` `script/sqlc.sh`가 고정된 버전의 컨테이너로 돌린다
 - [ ] `feat(server): report readiness` DB 연결과 마이그레이션 버전
@@ -34,7 +35,7 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 테스트
 
-- 단위/통합 (Claude): 빈 DB에서 올리고 내리기. 다른 블로그의 카테고리, 시리즈, 태그, 이미지를 참조하면 거절되는 것. 값 제약마다 거절되는 예시
+- 단위/통합 (Claude): 빈 DB에서 올리고 내리기. 다른 블로그의 카테고리, 시리즈, 태그, 이미지를 참조하면 거절되는 것. 값 제약마다 거절되는 예시. 비밀값이 로그와 오류에 나오지 않는 것
 - 시나리오/기능 (Gemini): 해당 없음
 
 ## 리뷰

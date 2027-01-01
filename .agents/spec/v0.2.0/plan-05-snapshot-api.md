@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 05: snapshot API
 
-상태: 승인 대기
+상태: 승인됨 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `feat/v0.2.0-snapshot` (스택: plan 04 위)
 
