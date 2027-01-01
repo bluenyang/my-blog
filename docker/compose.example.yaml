@@ -25,7 +25,9 @@ services:
         condition: service_healthy
     ports: ['127.0.0.1:8080:8080']
 
+  # v0.3.0부터. docker compose -f compose.example.yaml --profile web up -d
   web:
+    profiles: [web]
     image: ghcr.io/bluenyang/my-blog-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     environment:

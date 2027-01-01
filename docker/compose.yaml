@@ -1,6 +1,7 @@
 # 배포용 (스테이징, 운영). 홈랩에서 GHCR 이미지로 띄운다.
 #
-#   cd docker && docker compose up -d
+#   cd docker && docker compose up -d                 # server와 gateway
+#   cd docker && docker compose --profile web up -d   # web까지 (v0.3.0부터)
 #
 # 로컬에서는 compose.dev.yaml을 겹쳐 쓴다:
 #   docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up -d postgres s3
@@ -22,6 +23,7 @@ services:
     networks: [internal, data, storage]
 
   web:
+    profiles: [web]
     image: ghcr.io/bluenyang/my-blog-web:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: [.env]
@@ -34,7 +36,7 @@ services:
         condition: service_healthy
     networks: [internal]
 
-  # 한 포트로 web과 server를 묶는다. 랩 대역(10.73.0.0/16) 밖은 403, 모든 응답에 noindex.
+  # 한 포트로 web과 server를 묶는다. web을 띄우지 않으면 server의 경로만 답한다. 랩 대역(10.73.0.0/16) 밖은 403, 모든 응답에 noindex.
   gateway:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -44,7 +46,9 @@ services:
       - '${GATEWAY_BIND:-127.0.0.1}:${GATEWAY_PORT:-8910}:8910'
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-    depends_on: [web, server]
+    depends_on:
+      server:
+        condition: service_healthy
     networks: [internal]
 
 networks:
