@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 06: 배포
 
-상태: 승인됨 (2027-01-02)
+상태: 구현 끝, 배포 대기 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `build/v0.2.0-deploy` (스택: plan 05 위)
 
@@ -13,13 +13,14 @@ server 이미지를 만들어 스테이징에서 돌린다.
 - `apps/server/Containerfile`, `docker/*.yaml`, `docker/.env.example`, `docker/Caddyfile`
 - `.github/workflows/release.yml`
 - `docs/INSTALLATION.md`, `docs/ARCHITECTURE.md`
+- 연습하다 더한 것: `test/script/gateway.sh`와 CI 단계. 접근 제한이 처음부터 듣지 않던 것을 찾아 고쳤다
 
 ## 작업 단위 (커밋 단위)
 
-- [ ] `build(server): verify the server image` 이미지로 `migrate`, `import`, `serve`, `healthcheck`를 돌려 본다
-- [ ] `build(docker): run the server without web` web은 프로필로 나누고, gateway는 web이 없어도 server로 넘긴다
-- [ ] `ci: release only the apps that exist`
-- [ ] `docs: describe the first staging deploy` DB와 버킷 만들기, `.env`, 마이그레이션, 가져오기, 확인, 되돌리기
+- [x] `build(server): verify the server image` 이미지로 `migrate`, `import`, `serve`, `healthcheck`를 돌려 본다
+- [x] `build(docker): run the server without web` web은 프로필로 나누고, gateway는 web이 없어도 server로 넘긴다
+- [x] `ci: release only the apps that exist`
+- [x] `docs: describe the first staging deploy` DB와 버킷 만들기, `.env`, 마이그레이션, 가져오기, 확인, 되돌리기
 
 ## 사람이 하는 것
 
@@ -41,6 +42,6 @@ server 이미지를 만들어 스테이징에서 돌린다.
 
 ## 완료 기준
 
-- [ ] 로컬에서 이미지만으로 전체 흐름이 된다
+- [x] 로컬에서 이미지만으로 전체 흐름이 된다
 - [ ] release의 dryrun이 통과한다
 - [ ] 스테이징에서 `/readyz`와 `snapshot`이 응답한다 (사람이 배포한 뒤 확인)
