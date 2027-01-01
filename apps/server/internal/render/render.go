@@ -81,8 +81,27 @@ func (r nodes) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(ext.KindFootnoteBacklink, renderFootnote)
 }
 
+// 지금 가장 긴 글은 23KB다. 짧은 입력이 몇 배로 부푸는 문법도 있어 결과도 제한한다.
+const (
+	maxMarkdown = 256 << 10
+	maxHTML     = 16 << 20
+)
+
+// limited는 한도를 넘으면 더 쌓지 않는다. 렌더러는 이 오류를 마지막에 돌려준다.
+type limited struct{ strings.Builder }
+
+func (w *limited) Write(p []byte) (int, error) {
+	if w.Len()+len(p) > maxHTML {
+		return 0, fmt.Errorf("content html is over %d bytes", maxHTML)
+	}
+	return w.Builder.Write(p)
+}
+
 // Render는 원문을 바꾸지 않는다. resolve가 nil이면 모든 이미지를 미해결로 남긴다.
 func (r *Renderer) Render(markdown string, resolve ResolveImage) (Result, error) {
+	if len(markdown) > maxMarkdown {
+		return Result{}, fmt.Errorf("markdown is %d bytes, limit is %d", len(markdown), maxMarkdown)
+	}
 	// 줄바꿈이 다르면 분석기가 돌려준 토큰과 원문을 비교할 수 없다.
 	source := []byte(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(markdown))
 	pc := parser.NewContext()
@@ -104,7 +123,7 @@ func (r *Renderer) Render(markdown string, resolve ResolveImage) (Result, error)
 		if attempt > 0 {
 			dropRaw(doc)
 		}
-		var buf strings.Builder
+		var buf limited
 		if err := r.md.Renderer().Render(&buf, source, doc); err != nil {
 			return Result{}, fmt.Errorf("render markdown: %w", err)
 		}

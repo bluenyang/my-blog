@@ -20,19 +20,22 @@ type tableLimit struct{}
 
 func (tableLimit) Transform(p *ast.Paragraph, reader text.Reader, pc parser.Context) {
 	lines := p.Lines()
+	largest := 0
+	// 구분선처럼 보여도 표가 되지 않는 줄이 있다. 문단에서 표는 하나만 나오므로 가장 큰 경우를 센다.
 	for i := 1; i < lines.Len(); i++ {
 		segment := lines.At(i)
 		line := bytes.TrimSpace(segment.Value(reader.Source()))
 		if !bytes.ContainsRune(line, '-') || len(bytes.Trim(line, "|:- \t")) > 0 {
 			continue
 		}
-		cells, _ := pc.Get(tableCellsKey).(int)
-		cells += (bytes.Count(line, []byte{'|'}) + 1) * (lines.Len() - i)
-		pc.Set(tableCellsKey, cells)
-		if cells > maxTableCells {
-			p.Parent().RemoveChild(p.Parent(), p)
-		}
-		return
+		line = bytes.TrimSuffix(bytes.TrimPrefix(line, []byte{'|'}), []byte{'|'})
+		largest = max(largest, (bytes.Count(line, []byte{'|'})+1)*(lines.Len()-i))
+	}
+	cells, _ := pc.Get(tableCellsKey).(int)
+	cells += largest
+	pc.Set(tableCellsKey, cells)
+	if cells > maxTableCells {
+		p.Parent().RemoveChild(p.Parent(), p)
 	}
 }
 

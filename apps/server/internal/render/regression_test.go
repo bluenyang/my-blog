@@ -125,11 +125,17 @@ func TestTableLimit(t *testing.T) {
 	table := func(n int) string {
 		return strings.Repeat("a|", n) + "\n" + strings.Repeat("-|", n) + "\n" + strings.Repeat("x\n", n)
 	}
-	mustRender(t, r, table(100))
+	// 구분선 한 줄은 칸이 아니다. 200열 x (머리글 1행 + 본문 99행)이 정확히 한도다.
+	wide := func(rows int) string {
+		return "|" + strings.Repeat("a|", 200) + "\n|" + strings.Repeat("-|", 200) + "\n" + strings.Repeat("x\n", rows)
+	}
+	mustRender(t, r, wide(99))
 	for name, md := range map[string]string{
-		"one table":   table(5000),
-		"in a quote":  "> " + strings.ReplaceAll(table(300), "\n", "\n> "),
-		"many tables": strings.Repeat(table(100)+"\n\n", 20),
+		"one table":         table(5000),
+		"over by a row":     wide(100),
+		"after a false one": "intro\n|-:-|\n" + table(150),
+		"in a quote":        "> " + strings.ReplaceAll(table(300), "\n", "\n> "),
+		"many tables":       strings.Repeat(table(100)+"\n\n", 20),
 	} {
 		result, err := r.Render(md, nil)
 		if err == nil || result.HTML != "" {
@@ -207,4 +213,19 @@ func TestPartlyResolvedGroup(t *testing.T) {
 	if err != nil || !strings.Contains(got.HTML, "<p>아침</p>") || !strings.Contains(got.HTML, `<img src="/b"`) {
 		t.Errorf("html = %s, error = %v", got.HTML, err)
 	}
+}
+
+func TestSizeLimit(t *testing.T) {
+	t.Parallel()
+	r := render.New()
+	for name, md := range map[string]string{
+		"input":  strings.Repeat("a", 256<<10+1),
+		"output": strings.Repeat("[x][r] ", 10_000) + "\n\n[r]: /" + strings.Repeat("a", 10_000),
+	} {
+		result, err := r.Render(md, nil)
+		if err == nil || result.HTML != "" {
+			t.Errorf("%s: error = %v, html length = %d", name, err, len(result.HTML))
+		}
+	}
+	mustRender(t, r, strings.Repeat("a", 256<<10))
 }
