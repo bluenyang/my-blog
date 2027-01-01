@@ -124,6 +124,8 @@ func writeHeadingText(title *strings.Builder, n *html.Node) {
 		return
 	}
 	switch n.Data {
+	case "img":
+		title.WriteString(attribute(n, "alt"))
 	case "br", "hr":
 		title.WriteByte(' ')
 	}

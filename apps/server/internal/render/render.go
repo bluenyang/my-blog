@@ -18,16 +18,26 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
+// Image는 레이아웃이 밀리지 않도록 공개 주소와 원본 크기를 함께 담는다.
+type Image struct {
+	URL, Srcset   string
+	Width, Height int
+}
+
+// ResolveImage는 본문에 적힌 이미지 주소를 공개 주소와 크기로 바꾼다.
+type ResolveImage func(src string) (Image, bool)
+
 // Heading은 목차에서 본문의 같은 제목을 가리킨다.
 type Heading struct {
 	Anchor, Title string
 	Level         int
 }
 
-// Result는 저장할 본문과 목차를 담는다.
+// Result는 저장할 본문과 파생 값, 가져올 때 확인할 이미지 주소를 담는다.
 type Result struct {
-	HTML string
-	TOC  []Heading
+	HTML             string
+	TOC              []Heading
+	UnresolvedImages []string
 }
 
 // Renderer는 글별 상태를 보관하지 않아 여러 고루틴이 함께 쓸 수 있다.
@@ -45,7 +55,8 @@ func New() *Renderer {
 			cjkfriendly.CJKFriendlyEmphasisAndStrikethrough,
 		),
 		goldmark.WithParserOptions(
-			parser.WithParagraphTransformers(util.Prioritized(tableLimit{}, 60)),
+			parser.WithBlockParsers(util.Prioritized(gridParser{}, 800)),
+			parser.WithParagraphTransformers(util.Prioritized(callouts{}, 50), util.Prioritized(tableLimit{}, 60)),
 		),
 		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(nodes{formatter: codeFormatter()}, 100))),
 	)
@@ -55,14 +66,18 @@ func New() *Renderer {
 type nodes struct{ formatter chroma.Formatter }
 
 func (r nodes) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(ast.KindBlockquote, renderQuote)
+	reg.Register(kindGridMarker, renderMarker)
+	reg.Register(ast.KindImage, renderImage)
+	reg.Register(ast.KindParagraph, renderParagraph)
 	reg.Register(ast.KindFencedCodeBlock, r.renderCode)
 	reg.Register(ast.KindCodeBlock, r.renderCode)
 	reg.Register(ast.KindRawHTML, renderRaw)
 	reg.Register(ast.KindHTMLBlock, renderRaw)
 }
 
-// Render는 원문을 바꾸지 않는다.
-func (r *Renderer) Render(markdown string) (Result, error) {
+// Render는 원문을 바꾸지 않는다. resolve가 nil이면 모든 이미지를 미해결로 남긴다.
+func (r *Renderer) Render(markdown string, resolve ResolveImage) (Result, error) {
 	// 줄바꿈이 다르면 분석기가 돌려준 토큰과 원문을 비교할 수 없다.
 	source := []byte(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(markdown))
 	pc := parser.NewContext()
@@ -74,7 +89,7 @@ func (r *Renderer) Render(markdown string) (Result, error) {
 		return Result{}, fmt.Errorf("strip raw text: %w", err)
 	}
 	var result Result
-	if err := prepare(doc, source); err != nil {
+	if err := result.prepare(doc, source, resolve); err != nil {
 		return Result{}, fmt.Errorf("prepare markdown: %w", err)
 	}
 	for attempt := range 2 {
@@ -98,9 +113,10 @@ func (r *Renderer) Render(markdown string) (Result, error) {
 	return Result{}, fmt.Errorf("unstable content html")
 }
 
-func prepare(doc ast.Node, source []byte) error {
+func (r *Result) prepare(doc ast.Node, source []byte, resolve ResolveImage) error {
 	ids := make(anchors)
 	var headings []*ast.Heading
+	open := make(map[ast.Node]*gridMarker)
 	err := ast.Walk(doc, func(node ast.Node, entering bool) (ast.WalkStatus, error) {
 		if !entering {
 			return ast.WalkContinue, nil
@@ -108,10 +124,15 @@ func prepare(doc ast.Node, source []byte) error {
 		switch n := node.(type) {
 		case *ast.Heading:
 			headings = append(headings, n)
+		case *gridMarker:
+			n.pair(open, source)
 		case *ext.TableCell:
 			if n.Alignment != ext.AlignNone {
 				n.SetAttributeString("data-align", n.Alignment.String())
 			}
+		case *ast.Image:
+			r.resolveImage(n, resolve)
+			return ast.WalkSkipChildren, nil
 		}
 		return ast.WalkContinue, nil
 	})
