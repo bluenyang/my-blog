@@ -15,7 +15,7 @@ type kind[W, R any] struct {
 	entity string
 	want   []W
 	rows   []R
-	// byKey면 식별자로 못 찾은 것을 이름으로도 찾는다. 지우고 같은 이름으로 다시 만든 분류가 그렇다.
+	// byKey면 식별자로 못 찾은 것을 전에 가져온 행의 이름으로도 찾는다. 지우고 같은 이름으로 다시 만든 분류가 그렇다.
 	byKey bool
 	// source는 원본의 식별자와, 블로그 안에서 겹치지 않는 이름(slug, 번호)을 준다.
 	source func(W) (directusID, key string)
@@ -40,9 +40,14 @@ type matched struct {
 }
 
 // match는 식별자로, 그래도 못 찾으면 k.byKey일 때만 이름으로 짝을 찾는다.
+// blogd에서 직접 만든 행은 이름이 같아도 짝짓지 않는다. conflicts가 알린다.
 func match[W, R any](k *kind[W, R], legacy map[string]int64) matched {
 	m := matched{ids: map[string]int64{}, relink: map[string]bool{}}
 	free := map[int64]bool{}
+	imported := map[int64]bool{}
+	for _, id := range legacy {
+		imported[id] = true
+	}
 	byKey := map[string]int64{}
 	for _, row := range k.rows {
 		id, key := k.stored(row)
@@ -64,7 +69,7 @@ func match[W, R any](k *kind[W, R], legacy map[string]int64) matched {
 			continue
 		}
 		m.relink[directusID] = true
-		if id, ok := byKey[key]; ok && k.byKey && free[id] {
+		if id, ok := byKey[key]; ok && k.byKey && free[id] && imported[id] {
 			m.ids[directusID] = id
 			delete(free, id)
 		}

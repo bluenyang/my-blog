@@ -497,6 +497,31 @@ func TestRerunKeepsNativeRows(t *testing.T) {
 	f.expect(t, native, before...)
 }
 
+// blogd에서 직접 만든 분류는 slug가 같아도 가져온 것으로 덮어쓰지 않는다.
+func TestRerunKeepsNativeNames(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.exec(t, `INSERT INTO categories (blog_id, slug, name, sort) VALUES (1, 'native', '직접 만든 분류', 0);
+		INSERT INTO tags (blog_id, slug, name) VALUES (1, 'native', '직접 만든 태그');
+		INSERT INTO series (blog_id, slug, name, description) VALUES (1, 'native', '직접 만든 시리즈', '')`)
+	before := f.snapshot(t, "sample")
+	f.add("categories", item{"id": "category-9", "slug": "native", "name": "Directus의 분류"})
+	f.add("series", item{"id": "series-9", "slug": "native", "name": "Directus의 시리즈"})
+	f.add("tags", item{"id": "tag-9", "slug": "native", "name": "Directus의 태그"})
+	f.source.Set("posts", "post-2", "tags", link("tags_id", "tag-9"))
+	_, err := f.importer.Run(t.Context(), "sample")
+	problems, ok := errors.AsType[*importer.ProblemsError](err)
+	if !ok || !slices.Equal(problems.Problems, []string{
+		"category native: already used by another category that stays in blogd (written in blogd)",
+		"tag native: already used by another tag that stays in blogd (written in blogd)",
+		"series native: already used by another series that stays in blogd (written in blogd)",
+	}) {
+		t.Errorf("Run() error = %v", err)
+	}
+	sameRows(t, "rows", f.snapshot(t, "sample"), before)
+}
+
 // 완전히 지운 번호는 계속 410이어야 한다. 아무것도 쓰지 않고 어느 번호인지 알린다.
 func TestTombstonedNumber(t *testing.T) {
 	t.Parallel()
