@@ -2,7 +2,10 @@ package render
 
 import (
 	"regexp"
+	"slices"
+	"strings"
 
+	"github.com/alecthomas/chroma/v2"
 	"github.com/microcosm-cc/bluemonday"
 )
 
@@ -23,5 +26,19 @@ func newPolicy() *bluemonday.Policy {
 	p.AllowAttrs("data-align").Matching(regexp.MustCompile(`^(left|center|right)$`)).OnElements("th", "td")
 	positive := regexp.MustCompile(`^[1-9]\d*$`)
 	p.AllowAttrs("colspan", "rowspan").Matching(positive).OnElements("th", "td")
+	p.AllowAttrs("data-lang").Matching(language).OnElements("pre")
+	p.AllowAttrs("data-filename").Matching(filename).OnElements("pre")
+	p.AllowAttrs("class").Matching(tokenClasses()).OnElements("span")
 	return p
+}
+
+func tokenClasses() *regexp.Regexp {
+	var classes []string
+	for token, name := range chroma.StandardTypes {
+		if name != "" && (token > 0 || token == chroma.Error || token == chroma.Other) {
+			classes = append(classes, regexp.QuoteMeta(name))
+		}
+	}
+	slices.Sort(classes)
+	return regexp.MustCompile("^(" + strings.Join(classes, "|") + ")$")
 }

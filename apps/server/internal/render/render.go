@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/alecthomas/chroma/v2"
 	"github.com/microcosm-cc/bluemonday"
 	cjkfriendly "github.com/tats-u/goldmark-cjk-friendly/v2"
 	"github.com/yuin/goldmark"
@@ -46,20 +47,23 @@ func New() *Renderer {
 		goldmark.WithParserOptions(
 			parser.WithParagraphTransformers(util.Prioritized(tableLimit{}, 60)),
 		),
-		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(nodes{}, 100))),
+		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(nodes{formatter: codeFormatter()}, 100))),
 	)
 	return &Renderer{md: md, policy: newPolicy()}
 }
 
-type nodes struct{}
+type nodes struct{ formatter chroma.Formatter }
 
-func (nodes) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+func (r nodes) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(ast.KindFencedCodeBlock, r.renderCode)
+	reg.Register(ast.KindCodeBlock, r.renderCode)
 	reg.Register(ast.KindRawHTML, renderRaw)
 	reg.Register(ast.KindHTMLBlock, renderRaw)
 }
 
 // Render는 원문을 바꾸지 않는다.
 func (r *Renderer) Render(markdown string) (Result, error) {
+	// 줄바꿈이 다르면 분석기가 돌려준 토큰과 원문을 비교할 수 없다.
 	source := []byte(strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(markdown))
 	pc := parser.NewContext()
 	doc := r.md.Parser().Parse(text.NewReader(source), parser.WithContext(pc))
