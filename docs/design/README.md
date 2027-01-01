@@ -28,3 +28,4 @@ BlueNyang web에서는 다음처럼 칠한다.
 | `h2[id]`, `h3[id]` ...            | 제목 앵커(링크 복사), TableOfContents |
 | `[data-callout]`                  | Alert 변형                            |
 | `img[width][height]`              | Media                                 |
+| `[data-image-group]`              | 시안에 없음, v0.3.0에서 정한다        |
