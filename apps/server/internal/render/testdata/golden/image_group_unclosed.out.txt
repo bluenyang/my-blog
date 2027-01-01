@@ -1,0 +1,4 @@
+<p>::prose-img-grid{columns=&#34;2&#34;}</p>
+<img src="/media/plain-a.webp" alt="가" width="640" height="480" loading="lazy" decoding="async"/>
+<h2 id="묶음-밖의-제목">묶음 밖의 제목</h2>
+<p>뒤의 글도 그대로 남는다.</p>

@@ -1,0 +1,10 @@
+```md
+::prose-img-grid{columns="2"}
+![가](plain-a)
+::
+```
+
+    ::prose-img-grid
+    ::
+
+`::prose-img-grid`

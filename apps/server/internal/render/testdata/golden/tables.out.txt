@@ -1,0 +1,37 @@
+<table>
+<thead>
+<tr>
+<th>없음</th>
+<th data-align="left">왼쪽</th>
+<th data-align="center">가운데</th>
+<th data-align="right">오른쪽</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-align="left"><strong>2</strong></td>
+<td data-align="center"><code>3</code></td>
+<td data-align="right"><a href="/a">4</a></td>
+</tr>
+<tr>
+<td>a | b</td>
+<td data-align="left"><del>c</del></td>
+<td data-align="center"></td>
+<td data-align="right"></td>
+</tr>
+<tr>
+<td>모자람</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th data-align="center">머리글만</th>
+</tr>
+</thead>
+</table>

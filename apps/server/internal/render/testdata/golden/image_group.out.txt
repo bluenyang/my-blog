@@ -1,0 +1,15 @@
+<div data-image-group="3">
+<img src="/media/plain-a.webp" alt="아침" width="640" height="480" loading="lazy" decoding="async"/>
+<figure><img src="/media/plain-b.webp" alt="저녁" width="640" height="480" loading="lazy" decoding="async"/><figcaption>노을</figcaption></figure>
+<img src="/media/plain-c.webp" alt="밤" width="640" height="480" loading="lazy" decoding="async"/>
+</div>
+<div data-image-group="2">
+<img src="/media/plain-a.webp" alt="빈 줄 없이" width="640" height="480" loading="lazy" decoding="async"/>
+<figure><img src="/media/plain-b.webp" alt="이어 쓴다" width="640" height="480" loading="lazy" decoding="async"/><figcaption>설명</figcaption></figure>
+</div>
+<div data-image-group="1">
+<img src="/media/plain-a.webp" alt="하나" width="640" height="480" loading="lazy" decoding="async"/>
+</div>
+<div data-image-group="4">
+<img src="/media/plain-a.webp" alt="넷" width="640" height="480" loading="lazy" decoding="async"/> <img src="/media/plain-b.webp" alt="같은 줄" width="640" height="480" loading="lazy" decoding="async"/>
+</div>

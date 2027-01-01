@@ -1,0 +1,17 @@
+![달](photo)
+
+![달과 <별> & "해"](plain-a "제목 <b> & \"따옴표\"")
+
+![](plain-b)
+
+글 사이의 ![그림](plain-a "쓰지 않는 제목") 하나
+
+![가](plain-a) ![나](plain-b)
+
+[![링크 속](plain-a)](https://example.org)
+
+![**굵은** `대체` [글](/x)](plain-a)
+
+![참조][ref]
+
+[ref]: plain-c '참조 제목'

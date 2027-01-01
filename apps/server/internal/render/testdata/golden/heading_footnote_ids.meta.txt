@@ -1,0 +1,4 @@
+h2 #fn-1-2 "Fn 1"
+h2 #fn-1-3 "fn 1"
+h2 #fnref-1-3 "Fnref 1"
+h2 #fnref-1-2-2 "fnref 1 2"

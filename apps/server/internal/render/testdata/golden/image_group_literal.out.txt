@@ -1,0 +1,8 @@
+<pre data-lang="md"><code>::prose-img-grid{columns=&#34;2&#34;}
+![<span class="nt">가</span>](<span class="na">plain-a</span>)
+::
+</code></pre>
+<pre><code>::prose-img-grid
+::
+</code></pre>
+<p><code>::prose-img-grid</code></p>

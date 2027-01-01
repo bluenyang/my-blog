@@ -1,0 +1,11 @@
+<ul>
+<li><input disabled="" type="checkbox"/> 할 일</li>
+<li><input checked="" disabled="" type="checkbox"/> 한 일</li>
+<li><input checked="" disabled="" type="checkbox"/> 대문자도 <strong>된다</strong>
+<ul>
+<li><input disabled="" type="checkbox"/> 안쪽</li>
+</ul>
+</li>
+<li>보통 항목</li>
+</ul>
+<p>[ ] 목록 밖은 글자다</p>

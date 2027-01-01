@@ -1,0 +1,4 @@
+<p><a href="http://example.org">http</a> <a href="https://example.org/a?b=1&amp;c=2#d">https</a> <a href="mailto:me@example.org">메일</a></p>
+<p><a href="../a/b">상대</a> <a href="/posts/1">루트</a> <a href="#%EC%9C%84%EC%B9%98">조각</a> <a href="page.html">이름</a> <a href="/x">제목</a></p>
+<p><a href="https://example.org/ref">참조 링크</a>, <a href="https://example.org/auto">https://example.org/auto</a>, <a href="mailto:me@example.org">me@example.org</a></p>
+<p>ftp js data tel</p>

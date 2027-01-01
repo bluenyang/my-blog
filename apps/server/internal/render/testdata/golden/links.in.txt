@@ -1,0 +1,9 @@
+[http](http://example.org) [https](https://example.org/a?b=1&c=2#d) [메일](mailto:me@example.org)
+
+[상대](../a/b) [루트](/posts/1) [조각](#위치) [이름](page.html) [제목](/x "title")
+
+[참조 링크][r], <https://example.org/auto>, <me@example.org>
+
+[ftp](ftp://example.org) [js](javascript:alert(1)) [data](data:text/html,x) [tel](tel:010)
+
+[r]: https://example.org/ref

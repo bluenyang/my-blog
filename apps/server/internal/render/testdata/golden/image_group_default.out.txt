@@ -1,0 +1,12 @@
+<div data-image-group="2">
+<img src="/media/plain-a.webp" alt="가" width="640" height="480" loading="lazy" decoding="async"/>
+</div>
+<div data-image-group="2">
+<img src="/media/plain-a.webp" alt="나" width="640" height="480" loading="lazy" decoding="async"/>
+</div>
+<p>::prose-img-grid{columns=&#34;2&#34; onclick=&#34;alert(1)&#34;}
+<img src="/media/plain-a.webp" alt="다" width="640" height="480" loading="lazy" decoding="async"/></p>
+<p>::</p>
+<div data-image-group="2">
+<img src="/media/plain-a.webp" alt="라" width="640" height="480" loading="lazy" decoding="async"/>
+</div>

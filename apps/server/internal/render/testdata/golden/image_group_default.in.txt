@@ -1,0 +1,15 @@
+::prose-img-grid{columns="5"}
+![가](plain-a)
+::
+
+::prose-img-grid{columns="0"}
+![나](plain-a)
+::
+
+::prose-img-grid{columns="2\" onclick=\"alert(1)"}
+![다](plain-a)
+::
+
+::prose-img-grid{columns="abc"}
+![라](plain-a)
+::

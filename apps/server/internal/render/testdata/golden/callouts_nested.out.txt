@@ -1,0 +1,44 @@
+<aside data-callout="warning">
+<h2 id="안의-제목">안의 제목</h2>
+<ul>
+<li>하나</li>
+<li>둘</li>
+</ul>
+<pre data-lang="go" data-filename="a.go"><code><span class="kd">var</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">1</span><span class="w">
+</span></code></pre>
+<table>
+<thead>
+<tr>
+<th>a</th>
+<th data-align="center">b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td data-align="center">2</td>
+</tr>
+</tbody>
+</table>
+<figure><img src="/media/plain-a.webp" alt="설명" width="640" height="480" loading="lazy" decoding="async"/><figcaption>달</figcaption></figure>
+<aside data-callout="note">
+<p>콜아웃 속 콜아웃</p>
+</aside>
+<blockquote>
+<p>콜아웃 속 인용</p>
+</blockquote>
+</aside>
+<blockquote>
+<p>인용 속</p>
+<aside data-callout="tip">
+<p>콜아웃</p>
+</aside>
+</blockquote>
+<ul>
+<li>
+<p>목록 속</p>
+<aside data-callout="caution">
+<p>콜아웃</p>
+</aside>
+</li>
+</ul>

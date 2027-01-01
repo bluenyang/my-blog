@@ -1,0 +1,10 @@
+<pre><code>x
+</code></pre>
+<pre><code>x
+</code></pre>
+<pre data-lang="go"><code><span class="nx">x</span><span class="w">
+</span></code></pre>
+<pre data-lang="go"><code><span class="nx">x</span><span class="w">
+</span></code></pre>
+<pre data-lang="go" data-filename="ok.go"><code><span class="nx">x</span><span class="w">
+</span></code></pre>
