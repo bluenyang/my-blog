@@ -18,6 +18,7 @@ import (
 
 	"github.com/bluenyang/my-blog/apps/server/internal/api"
 	"github.com/bluenyang/my-blog/apps/server/internal/config"
+	"github.com/bluenyang/my-blog/apps/server/internal/content"
 	"github.com/bluenyang/my-blog/apps/server/internal/store"
 )
 
@@ -90,7 +91,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 }
 
 func serve(ctx context.Context, getenv func(string) string, stderr io.Writer) error {
-	cfg, err := config.Load(getenv, config.DatabaseURL)
+	cfg, err := config.LoadServe(getenv)
 	if err != nil {
 		return err
 	}
@@ -107,7 +108,8 @@ func serve(ctx context.Context, getenv func(string) string, stderr io.Writer) er
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
-	return api.Serve(ctx, ln, api.NewHandler(logger, st.Ready), logger)
+	reader := content.Reader{Store: st, MediaURL: cfg.PublicMediaURL}
+	return api.Serve(ctx, ln, api.NewHandler(logger, st.Ready, reader), logger)
 }
 
 func healthcheck(ctx context.Context, getenv func(string) string) error {

@@ -4,6 +4,7 @@
 
 ```bash
 export BLOGD_DATABASE_URL='postgres://blogd:blogd@127.0.0.1:55432/blogd?sslmode=disable' # trufflehog:ignore (dev only)
+export BLOGD_PUBLIC_MEDIA_URL=http://localhost:59000/blog-media
 go run ./cmd/blogd migrate up       # 스키마를 만든다. serve는 스키마를 바꾸지 않는다
 go run ./cmd/blogd serve            # :8080
 go run ./cmd/blogd healthcheck      # 떠 있는 서버 확인
@@ -19,6 +20,7 @@ golangci-lint fmt && golangci-lint run
 | `cmd/blogd/`              | 명령과 종료 코드                                             |
 | `internal/config/`        | 환경변수 읽기                                                |
 | `internal/api/`           | HTTP 경계: 경로, 요청 로그, 서버 수명                        |
+| `internal/content/`       | 공개 글과 사이트 설정을 한 시점의 스냅샷으로 묶기            |
 | `internal/store/`         | DB 연결, 트랜잭션, 마이그레이션 실행                         |
 | `internal/store/queries/` | sqlc가 읽는 쿼리. 결과는 `internal/store/db/`(고치지 않는다) |
 | `internal/render/`        | 마크다운을 본문 HTML, 목차, 읽는 시간으로 바꾸기             |

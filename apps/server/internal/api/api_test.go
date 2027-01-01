@@ -40,7 +40,7 @@ func logEntry(t *testing.T, buf *bytes.Buffer) map[string]any {
 }
 
 func TestHandlerRoutes(t *testing.T) {
-	h := NewHandler(slog.New(slog.DiscardHandler), ready)
+	h := NewHandler(slog.New(slog.DiscardHandler), ready, nil)
 	tests := []struct {
 		name, method, target string
 		status               int
@@ -61,7 +61,7 @@ func TestHandlerRoutes(t *testing.T) {
 }
 
 func TestHealthBody(t *testing.T) {
-	res := do(t, NewHandler(slog.New(slog.DiscardHandler), ready), http.MethodGet, "/healthz")
+	res := do(t, NewHandler(slog.New(slog.DiscardHandler), ready, nil), http.MethodGet, "/healthz")
 	if got := res.Body.String(); got != "ok\n" {
 		t.Errorf("body = %q, want %q", got, "ok\n")
 	}
@@ -72,7 +72,7 @@ func TestHealthBody(t *testing.T) {
 
 func TestAccessLog(t *testing.T) {
 	var buf bytes.Buffer
-	do(t, NewHandler(newLogger(&buf, slog.LevelInfo), ready), http.MethodPost, "/missing?token=s3cret")
+	do(t, NewHandler(newLogger(&buf, slog.LevelInfo), ready, nil), http.MethodPost, "/missing?token=s3cret")
 
 	// 쿼리 문자열은 어느 필드에도 없어야 한다
 	for _, leak := range []string{"token", "s3cret"} {
@@ -98,12 +98,12 @@ func TestProbesLoggedAtDebugOnly(t *testing.T) {
 	for _, path := range []string{"/healthz", "/readyz"} {
 		t.Run(path, func(t *testing.T) {
 			var buf bytes.Buffer
-			do(t, NewHandler(newLogger(&buf, slog.LevelInfo), ready), http.MethodGet, path)
+			do(t, NewHandler(newLogger(&buf, slog.LevelInfo), ready, nil), http.MethodGet, path)
 			if buf.Len() != 0 {
 				t.Errorf("log at info = %s, want none", &buf)
 			}
 
-			do(t, NewHandler(newLogger(&buf, slog.LevelDebug), ready), http.MethodGet, path)
+			do(t, NewHandler(newLogger(&buf, slog.LevelDebug), ready, nil), http.MethodGet, path)
 			if got := logEntry(t, &buf)["level"]; got != "DEBUG" {
 				t.Errorf("level = %v, want DEBUG", got)
 			}
@@ -119,7 +119,7 @@ func TestNotReady(t *testing.T) {
 			t.Error("ready called without a deadline")
 		}
 		return errors.New("dial db.internal")
-	})
+	}, nil)
 	res := do(t, h, http.MethodGet, "/readyz")
 	if res.Code != http.StatusServiceUnavailable || res.Body.String() != "not ready\n" {
 		t.Errorf("response = %d %q", res.Code, res.Body)

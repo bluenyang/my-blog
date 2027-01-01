@@ -125,6 +125,16 @@ func TestHealthcheckFails(t *testing.T) {
 	}
 }
 
+func TestMissingPublicMediaURL(t *testing.T) {
+	for _, value := range []string{"", "///"} {
+		vars := map[string]string{"BLOGD_DATABASE_URL": "unused", "BLOGD_PUBLIC_MEDIA_URL": value}
+		err := run(t.Context(), []string{"serve"}, env(vars), io.Discard, io.Discard)
+		if err == nil || !strings.Contains(err.Error(), "BLOGD_PUBLIC_MEDIA_URL: required") {
+			t.Errorf("media URL %q: %v", value, err)
+		}
+	}
+}
+
 func TestServeErrors(t *testing.T) {
 	var lc net.ListenConfig
 	ln, err := lc.Listen(t.Context(), "tcp", "127.0.0.1:0")
@@ -140,8 +150,13 @@ func TestServeErrors(t *testing.T) {
 	}{
 		{"잘못된 설정", map[string]string{"BLOGD_LOG_LEVEL": "loud"}, "BLOGD_LOG_LEVEL"},
 		{"DB 주소 없음", nil, "BLOGD_DATABASE_URL: required"},
-		{"잘못된 DB 주소", map[string]string{"BLOGD_DATABASE_URL": "nope"}, "invalid database url"},
-		{"이미 쓰는 주소", map[string]string{"BLOGD_HTTP_ADDR": ln.Addr().String(), "BLOGD_DATABASE_URL": downURL(t)}, "listen"},
+		{"잘못된 DB 주소", map[string]string{
+			"BLOGD_DATABASE_URL": "nope", "BLOGD_PUBLIC_MEDIA_URL": "https://media.example.com",
+		}, "invalid database url"},
+		{"이미 쓰는 주소", map[string]string{
+			"BLOGD_HTTP_ADDR": ln.Addr().String(), "BLOGD_DATABASE_URL": downURL(t),
+			"BLOGD_PUBLIC_MEDIA_URL": "https://media.example.com",
+		}, "listen"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -193,7 +208,10 @@ func TestMigrateErrors(t *testing.T) {
 func TestServeUntilCancelled(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
-	vars := map[string]string{"BLOGD_HTTP_ADDR": freeAddr(t), "BLOGD_DATABASE_URL": downURL(t)}
+	vars := map[string]string{
+		"BLOGD_HTTP_ADDR": freeAddr(t), "BLOGD_DATABASE_URL": downURL(t),
+		"BLOGD_PUBLIC_MEDIA_URL": "https://media.example.com",
+	}
 	logs, stderr := io.Pipe()
 	served := make(chan error, 1)
 	go func() {
