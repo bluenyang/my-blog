@@ -183,9 +183,12 @@ func TestRerunConverges(t *testing.T) {
 			f.source.Set("posts", "post-5", "categories", link("categories_id", "category-root"))
 			f.source.Set("posts", "post-5", "series", link("series_id", "series-1"))
 		}},
-		{"글을 지우고 같은 번호로 다시 만듦", false, func(_ *testing.T, f *fixture) {
-			f.source.Set("posts", "post-2", "title", "다시 만든 글")
-			f.source.Set("posts", "post-2", "id", "post-9")
+		{"카테고리를 지우고 같은 slug로 다시 만듦", false, func(_ *testing.T, f *fixture) {
+			f.source.Set("categories", "category-child", "name", "다시 만든 분류")
+			f.source.Set("categories", "category-child", "id", "category-9")
+			for _, id := range []string{"post-1", "post-2", "post-3", "post-4"} {
+				f.source.Set("posts", id, "categories", link("categories_id", "category-9"))
+			}
 		}},
 
 		{"고친 것 없음", true, func(*testing.T, *fixture) {}},
@@ -250,7 +253,6 @@ func TestRerunKeepsPostID(t *testing.T) {
 	sql := `SELECT concat_ws('|', id, number) FROM posts ORDER BY id`
 	before := f.query(t, sql)
 	f.source.Set("posts", "post-1", "slug", "새-주소")
-	f.source.Set("posts", "post-2", "id", "post-9")
 	f.run(t)
 	f.expect(t, sql, before...)
 }
@@ -326,6 +328,35 @@ func TestHiddenPostWithNewID(t *testing.T) {
 	}
 }
 
+// 내린 글이 쓰던 태그는 남지만 Directus에서 사라진 것은 아니다. 사라졌다고 알리면 없는 문제를 찾게 된다.
+func TestHiddenPostKeepsTagQuietly(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.source.Set("posts", "post-1", "visibility", "protected")
+	report := f.run(t)
+	f.expect(t, `SELECT slug FROM tags ORDER BY slug`, "image", "intro")
+	if len(report.Kept) != 0 {
+		t.Errorf("kept = %q, but it is still in directus", report.Kept)
+	}
+}
+
+// 번호가 같아도 식별자가 다르면 다른 글이다. 덮어쓰면 옛 글을 되찾을 수 없으므로 사람이 정하게 한다.
+func TestPostNumberTakenByNewPost(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	before := f.snapshot(t, "sample")
+	f.source.Set("posts", "post-2", "title", "다시 만든 글")
+	f.source.Set("posts", "post-2", "id", "post-9")
+	_, err := f.importer.Run(t.Context(), "sample")
+	problems, ok := errors.AsType[*importer.ProblemsError](err)
+	if !ok || len(problems.Problems) != 1 || !strings.Contains(problems.Problems[0], "post 2: already used") || !strings.Contains(problems.Problems[0], "directus id post-2") {
+		t.Errorf("Run() error = %v", err)
+	}
+	sameRows(t, "rows", f.snapshot(t, "sample"), before)
+}
+
 // 남길 카테고리의 상위는 Directus에서 바뀐 뒤의 것이다. 옛 상위까지 남기면 다음 실행에서야 지워져 버전이 또 오른다.
 func TestKeptCategoryWithNewParent(t *testing.T) {
 	t.Parallel()
@@ -340,19 +371,6 @@ func TestKeptCategoryWithNewParent(t *testing.T) {
 	f.expect(t, `SELECT slug FROM categories`, "go")
 	if report := f.run(t); report.Changed || report.ContentVersion != 2 {
 		t.Errorf("second run = %+v", report)
-	}
-}
-
-// 내린 글이 쓰던 태그는 남지만 Directus에서 사라진 것은 아니다. 사라졌다고 알리면 없는 문제를 찾게 된다.
-func TestHiddenPostKeepsTagQuietly(t *testing.T) {
-	t.Parallel()
-	f := setup(t)
-	f.run(t)
-	f.source.Set("posts", "post-1", "visibility", "protected")
-	report := f.run(t)
-	f.expect(t, `SELECT slug FROM tags ORDER BY slug`, "image", "intro")
-	if len(report.Kept) != 0 {
-		t.Errorf("kept = %q, but it is still in directus", report.Kept)
 	}
 }
 
@@ -375,6 +393,107 @@ func TestMissingPosts(t *testing.T) {
 		t.Errorf("report = %+v", report)
 	}
 	sameRows(t, "rows after the posts came back", f.snapshot(t, "sample"), before)
+}
+
+// 남겨 둔 글이 쓰던 이름이나 번호를 다른 것이 가져가도 가져오기가 DB 오류로 막히면 안 된다.
+// 막으려면 무엇을 고쳐야 하는지 알려 줘야 한다.
+func TestRerunNameTakenFromLeftPost(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		edit func(*fixture)
+		want []string
+	}{
+		{"태그", func(f *fixture) {
+			f.remove("tags", "tag-1")
+			f.source.Set("posts", "post-1", "tags", []any{})
+			f.source.Set("tags", "tag-2", "slug", "intro")
+		}, []string{"tag intro: already used", "directus id tag-1"}},
+		{"Directus에 있지만 숨긴 글만 쓰는 태그", func(f *fixture) {
+			f.source.Set("tags", "tag-1", "slug", "renamed")
+			f.source.Set("tags", "tag-2", "slug", "intro")
+		}, []string{"tag intro: already used"}},
+		{"카테고리", func(f *fixture) {
+			f.remove("categories", "category-child")
+			f.source.Set("categories", "category-root", "slug", "go")
+			for _, id := range []string{"post-1", "post-2", "post-3", "post-4"} {
+				f.source.Set("posts", id, "categories", link("categories_id", "category-root"))
+			}
+		}, []string{"category go: already used"}},
+		{"글 번호", func(f *fixture) {
+			f.source.Set("posts", "post-1", "post_idx", 2)
+			f.source.Set("posts", "post-2", "post_idx", 1)
+		}, []string{"post 1: already used", "directus id post-1"}},
+		{"여러 곳을 한 번에", func(f *fixture) {
+			f.source.Set("posts", "post-1", "post_idx", 2)
+			f.source.Set("posts", "post-2", "post_idx", 1)
+			f.remove("tags", "tag-1")
+			f.source.Set("posts", "post-1", "tags", []any{})
+			f.source.Set("tags", "tag-2", "slug", "intro")
+		}, []string{"2 problem(s)", "post 1: already used", "tag intro: already used"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			f := setup(t)
+			f.run(t)
+			f.source.Set("posts", "post-1", "visibility", "protected")
+			tt.edit(f)
+			before := f.snapshot(t, "sample")
+			_, err := f.importer.Run(t.Context(), "sample")
+			if _, ok := errors.AsType[*importer.ProblemsError](err); !ok {
+				t.Fatalf("Run() error = %v", err)
+			}
+			for _, want := range tt.want {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error does not contain %q: %v", want, err)
+				}
+			}
+			sameRows(t, "rows", f.snapshot(t, "sample"), before)
+		})
+	}
+}
+
+// 가져오기로 만들지 않은 것은 지우거나 덮어쓰지 않는다.
+func TestRerunKeepsNativeRows(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.run(t)
+	f.exec(t, `INSERT INTO categories (blog_id, slug, name, sort) VALUES (1, 'native', '직접 만든 분류', 0);
+		INSERT INTO tags (blog_id, slug, name) VALUES (1, 'native', '직접 만든 태그');
+		INSERT INTO categories (blog_id, parent_id, slug, name, sort)
+			SELECT 1, id, 'native-child', '직접 만든 하위 분류', 0 FROM categories WHERE slug = 'language';
+		INSERT INTO navigations (blog_id, label, sort) VALUES (1, '직접 만든 링크', 0);
+		INSERT INTO posts (blog_id, number, slug, title, status, visibility, author_id, category_id, content_md, content_html, toc,
+			reading_minutes, content_hash, updated_at)
+		SELECT 1, 6, 'native', '직접 쓴 글', 'draft', 'public', author_id, category_id, '직접 쓴 본문', '', '[]', 1, 'x', now()
+		FROM posts WHERE number = 1`)
+	native := `SELECT to_jsonb(x)::text FROM categories x WHERE slug LIKE 'native%' UNION ALL
+		SELECT to_jsonb(x)::text FROM tags x WHERE slug = 'native' UNION ALL
+		SELECT to_jsonb(x)::text FROM navigations x WHERE label = '직접 만든 링크' UNION ALL
+		SELECT to_jsonb(x)::text FROM posts x WHERE number = 6`
+	before := f.query(t, native)
+
+	f.source.Set("posts", "post-1", "title", "고친 제목")
+	// 가져온 상위 카테고리가 사라져도 그 아래에 직접 만든 것이 있으면 상위도 남는다
+	f.source.Set("categories", "category-child", "parent_id", nil)
+	f.remove("categories", "category-root")
+	if report := f.run(t); len(report.MissingPosts) != 0 || !slices.Equal(report.Kept, []string{"category language"}) {
+		t.Errorf("missing = %v, kept = %q", report.MissingPosts, report.Kept)
+	}
+	f.expect(t, native, before...)
+
+	// Directus에서도 같은 번호를 썼으면 어느 쪽이 맞는지 사람이 정해야 한다
+	f.add("posts", item{
+		"id": "post-6", "author_id": "user-1", "post_idx": 6, "slug": "new", "title": "Directus의 새 글", "content": "새 글",
+		"status": "published", "visibility": "public", "published_at": "2025-04-01T00:00:00", "updated_at": nil,
+		"categories": link("categories_id", "category-child"),
+	})
+	_, err := f.importer.Run(t.Context(), "sample")
+	if _, ok := errors.AsType[*importer.ProblemsError](err); !ok || !strings.Contains(err.Error(), "post 6: already used by another post that stays in blogd (written in blogd)") {
+		t.Errorf("Run() error = %v, want a problem about post 6", err)
+	}
+	f.expect(t, native, before...)
 }
 
 // 완전히 지운 번호는 계속 410이어야 한다. 아무것도 쓰지 않고 어느 번호인지 알린다.

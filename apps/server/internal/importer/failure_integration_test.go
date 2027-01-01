@@ -103,7 +103,7 @@ func TestFailedWriteRollsBack(t *testing.T) {
 			f.source.SetAsset("asset-wide", directustest.PNG(t, 800, 600))
 			f.source.Set("categories", "category-root", "name", "새 분류")
 			f.source.Set("posts", "post-1", "tags", link("tags_id", "tag-2"))
-			f.source.Set("posts", "post-2", "id", "post-9")
+			f.add("navigations", item{"id": "nav-new", "label": "새 링크"})
 			f.source.Set("posts", "post-2", "published_at", "2025-04-01T00:00:00")
 			f.source.Set("series", "series-1", "name", "새 시리즈")
 			f.remove("navigations", "nav-child")

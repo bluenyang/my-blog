@@ -246,7 +246,7 @@ func normalized(image media.Image) media.Image {
 	return image
 }
 
-// plan은 쓰기 전에 무엇을 고치고 지우고 남길지 정한다.
+// plan은 쓰기 전에 무엇을 고치고 지우고 남길지 정한다. 남길 것과 가져올 것이 부딪히면 아무것도 쓰지 않는다.
 func (w *writer) plan() error {
 	posts, err := w.postKind()
 	if err != nil {
@@ -283,7 +283,8 @@ func (w *writer) plan() error {
 	if err != nil {
 		return err
 	}
-	return problemsError(problems)
+	return problemsError(slices.Concat(problems,
+		w.posts.conflicts(w), w.categories.conflicts(w), w.tags.conflicts(w), w.series.conflicts(w)))
 }
 
 // leftPost는 이번에 가져오지 않지만 DB에 남아 있는 글이다.
@@ -450,7 +451,7 @@ func (w *writer) categoryKind() (*kind[directus.Category, db.Category], error) {
 		return nil, fmt.Errorf("list categories: %w", err)
 	}
 	return &kind[directus.Category, db.Category]{
-		entity: "category", want: w.content.categories, rows: rows,
+		entity: "category", want: w.content.categories, rows: rows, byKey: true,
 		source: func(c directus.Category) (directusID, key string) { return c.ID, c.Slug },
 		stored: func(r db.Category) (id int64, key string) { return r.ID, r.Slug },
 		build: func(c directus.Category, id int64) db.Category {
@@ -482,7 +483,7 @@ func (w *writer) tagKind() (*kind[directus.Tag, db.Tag], error) {
 		return nil, fmt.Errorf("list tags: %w", err)
 	}
 	return &kind[directus.Tag, db.Tag]{
-		entity: "tag", want: w.content.tags, rows: rows,
+		entity: "tag", want: w.content.tags, rows: rows, byKey: true,
 		source: func(t directus.Tag) (directusID, key string) { return t.ID, t.Slug },
 		stored: func(r db.Tag) (id int64, key string) { return r.ID, r.Slug },
 		build: func(t directus.Tag, id int64) db.Tag {
@@ -507,7 +508,7 @@ func (w *writer) seriesKind() (*kind[directus.Series, db.Series], error) {
 		return nil, fmt.Errorf("list series: %w", err)
 	}
 	return &kind[directus.Series, db.Series]{
-		entity: "series", want: w.content.series, rows: rows,
+		entity: "series", want: w.content.series, rows: rows, byKey: true,
 		source: func(s directus.Series) (directusID, key string) { return s.ID, s.Slug },
 		stored: func(r db.Series) (id int64, key string) { return r.ID, r.Slug },
 		build: func(s directus.Series, id int64) db.Series {
@@ -575,7 +576,8 @@ func (w *writer) syncNavigations() error {
 	return nil
 }
 
-// postKind는 글의 쿼리를 묶는다. build는 글이 가리키는 것을 모두 저장한 뒤에 syncPosts가 채운다.
+// postKind는 글의 쿼리를 묶는다. 글은 식별자로만 짝짓는다. 번호만 같은 글을 덮어쓰면 되찾을 수 없다.
+// build는 글이 가리키는 것을 모두 저장한 뒤에 syncPosts가 채운다.
 func (w *writer) postKind() (*kind[*post, db.Post], error) {
 	rows, err := w.q.ListPosts(w.ctx, w.blogID)
 	if err != nil {

@@ -15,6 +15,8 @@ type kind[W, R any] struct {
 	entity string
 	want   []W
 	rows   []R
+	// byKey면 식별자로 못 찾은 것을 이름으로도 찾는다. 지우고 같은 이름으로 다시 만든 분류가 그렇다.
+	byKey bool
 	// source는 원본의 식별자와, 블로그 안에서 겹치지 않는 이름(slug, 번호)을 준다.
 	source func(W) (directusID, key string)
 	stored func(R) (id int64, key string)
@@ -37,7 +39,7 @@ type matched struct {
 	orphans []int64
 }
 
-// match는 식별자로, 그래도 못 찾으면 이름으로 짝을 찾는다.
+// match는 식별자로, 그래도 못 찾으면 k.byKey일 때만 이름으로 짝을 찾는다.
 func match[W, R any](k *kind[W, R], legacy map[string]int64) matched {
 	m := matched{ids: map[string]int64{}, relink: map[string]bool{}}
 	free := map[int64]bool{}
@@ -62,7 +64,7 @@ func match[W, R any](k *kind[W, R], legacy map[string]int64) matched {
 			continue
 		}
 		m.relink[directusID] = true
-		if id, ok := byKey[key]; ok && free[id] {
+		if id, ok := byKey[key]; ok && k.byKey && free[id] {
 			m.ids[directusID] = id
 			delete(free, id)
 		}
@@ -77,6 +79,29 @@ type step[W, R any] struct {
 	matched
 	// remove는 글을 고친 뒤에 지울 행이다. 짝이 없는 행 중 여기 없는 것은 남긴다.
 	remove []int64
+}
+
+// conflicts는 남겨 둘 행의 이름을 가져올 것이 쓰려는 곳을 찾는다. 어느 쪽이 맞는지는 사람이 정해야 한다.
+func (s *step[W, R]) conflicts(w *writer) (problems []string) {
+	wanted := map[string]bool{}
+	for _, item := range s.kind.want {
+		_, key := s.kind.source(item)
+		wanted[key] = true
+	}
+	originals := w.originals(s.kind.entity)
+	for _, row := range s.kind.rows {
+		id, key := s.kind.stored(row)
+		if !wanted[key] || !slices.Contains(s.orphans, id) || slices.Contains(s.remove, id) {
+			continue
+		}
+		origin := "written in blogd"
+		if directusID, ok := originals[id]; ok {
+			origin = "directus id " + directusID
+		}
+		problems = append(problems, fmt.Sprintf("%s %s: already used by another %s that stays in blogd (%s)",
+			s.kind.entity, key, s.kind.entity, origin))
+	}
+	return problems
 }
 
 // apply는 달라진 것만 쓴다. 지우는 것은 세기만 한다.
