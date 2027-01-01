@@ -1,6 +1,8 @@
 # 혼자 띄워 보는 설치 예시. 다른 파일과 겹치지 않고 이것만으로 돈다.
 #
 #   cp .env.example .env   # 비밀값을 바꾼다
+#                          # POSTGRES_PASSWORD는 접속 주소에도 들어가므로 영문자와 숫자만 쓴다
+#   docker compose -f compose.example.yaml run --rm server migrate up   # 처음과 새 버전으로 올릴 때
 #   docker compose -f compose.example.yaml up -d
 #
 # 운영에서는 Postgres와 S3를 따로 관리하고 compose.yaml을 쓰는 것을 권한다.

@@ -13,6 +13,14 @@ package BlogContent {
     enum published;
     enum deleted;
   }
+  enum def Visibility {
+    enum public_ {
+      doc /* DB와 API에서는 public. SysML에서는 예약어다. */
+    }
+    enum protected_ {
+      doc /* 비밀번호를 넣어야 본문이 열린다. v1.1.0 전에는 밖으로 나가지 않는다. */
+    }
+  }
   enum def SummarySource {
     enum manual;
     enum llm;
@@ -94,6 +102,9 @@ package BlogContent {
 
   item def Media :> BlogOwned {
     attribute key : String;
+    attribute contentHash : String {
+      doc /* 블로그 안에서 같은 파일을 두 번 저장하지 않게 한다. */
+    }
     attribute mime : String;
     attribute width : Positive;
     attribute height : Positive;
@@ -113,6 +124,7 @@ package BlogContent {
     attribute slug : Slug;
     attribute title : String;
     attribute status : PostStatus;
+    attribute visibility : Visibility;
     attribute statusBeforeDelete : PostStatus [0..1] {
       doc /* 지운 동안에만 있다. 되살리면 이 상태로 돌아간다. */
     }
