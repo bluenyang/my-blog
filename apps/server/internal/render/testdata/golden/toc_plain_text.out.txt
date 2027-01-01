@@ -1,0 +1,13 @@
+<h2 id="굵은-코드-와-링크"><strong>굵은</strong> <code>코드</code> 와 <a href="https://example.org">링크</a></h2>
+<h2 id="a-b-c-d">a &amp; b * c &lt;d&gt;</h2>
+<h2 id="지움-httpsexampleorg"><del>지움</del> <a href="https://example.org">https://example.org</a></h2>
+<h2 id="그림-글-다음"><img src="/media/photo.webp" alt="그림 글" width="640" height="480" loading="lazy" decoding="async" srcset="/media/photo-320.webp 320w, /media/photo.webp 640w"/> 다음</h2>
+<h2 id="앞-뒤-h2o">앞<br/>뒤 H<sub>2</sub>O </h2>
+<h2 id="각주-있는-제목">각주<sup><a href="#fn-1" id="fnref-1">1</a></sup> 있는 제목</h2>
+<h2 id="script-태그"><code>&lt;script&gt;</code> 태그</h2>
+<section data-footnotes="">
+<ol>
+<li id="fn-1"><p>설명 <a href="#fnref-1">↩</a></p>
+</li>
+</ol>
+</section>

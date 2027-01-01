@@ -1,0 +1,21 @@
+<blockquote>
+<div data-image-group="2">
+<figure><img src="/media/plain-a.webp" alt="가" width="640" height="480" loading="lazy" decoding="async"/><figcaption>설명</figcaption></figure>
+<img src="/media/plain-b.webp" alt="나" width="640" height="480" loading="lazy" decoding="async"/>
+</div>
+</blockquote>
+<ul>
+<li>
+<p>항목</p>
+<div data-image-group="3">
+<img src="/media/plain-a.webp" alt="다" width="640" height="480" loading="lazy" decoding="async"/>
+<img src="/media/plain-b.webp" alt="라" width="640" height="480" loading="lazy" decoding="async"/>
+</div>
+</li>
+</ul>
+<blockquote>
+<p>::prose-img-grid</p>
+<img src="/media/plain-a.webp" alt="인용 안에서 열고" width="640" height="480" loading="lazy" decoding="async"/>
+</blockquote>
+<p>::</p>
+<p>밖에서는 닫히지 않는다.</p>

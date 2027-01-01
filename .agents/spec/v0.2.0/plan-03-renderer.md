@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 03: 렌더러
 
-상태: 승인됨 (2027-01-02)
+상태: 구현 끝 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `feat/v0.2.0-renderer` (스택: plan 02 위. 코드는 plan 02와 독립이라 나란히 만든다)
 
@@ -20,14 +20,14 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 작업 단위 (커밋 단위)
 
-- [ ] `feat(server/render): convert markdown to semantic html` GFM, 한글 강조, `h1`을 `h2`로
-- [ ] `feat(server/render): highlight code blocks` 클래스만 붙인다. `data-lang`
-- [ ] `feat(server/render): assign heading ids and build toc` 한글 제목을 살린 `id`, 겹치면 번호
-- [ ] `feat(server/render): render callouts and image groups` `> [!NOTE]`, `::prose-img-grid`
-- [ ] `feat(server/render): sanitize embedded html` 허용 목록만
-- [ ] `feat(server/render): resolve images` 이미지 주소를 바꾸는 함수를 밖에서 받는다. 크기를 넣고, 모르는 이미지는 오류로 모은다
-- [ ] `feat(server/render): estimate reading time` 한글은 글자 수, 영문은 단어 수. 최소 1분
-- [ ] `docs: settle content html contract`
+- [x] `feat(server/render): convert markdown to semantic html` GFM, 한글 강조, `h1`을 `h2`로
+- [x] `feat(server/render): highlight code blocks` 클래스만 붙인다. `data-lang`
+- [x] `feat(server/render): assign heading ids and build toc` 한글 제목을 살린 `id`, 겹치면 번호
+- [x] `feat(server/render): render callouts and image groups` `> [!NOTE]`, `::prose-img-grid`
+- [x] `feat(server/render): sanitize embedded html` 허용 목록만
+- [x] `feat(server/render): resolve images` 이미지 주소를 바꾸는 함수를 밖에서 받는다. 크기를 넣고, 모르는 이미지는 오류로 모은다
+- [x] `feat(server/render): estimate reading time` 한글은 글자 수, 영문은 단어 수. 최소 1분
+- [x] `docs: settle content html contract`
 
 제목 `id`는 지금 사이트의 것과 다를 수 있다. 다르면 밖에서 걸어 둔 `#제목` 링크가 글의 맨 위로 가므로, 같은 규칙을 쓸 수 있는지 먼저 확인한다.
 
@@ -43,5 +43,5 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 완료 기준
 
-- [ ] 골든 테스트가 통과하고 계약 문서의 모든 훅에 예시가 있다
-- [ ] 허용하지 않은 태그와 속성이 결과에 없다
+- [x] 골든 테스트가 통과하고 계약 문서의 모든 훅에 예시가 있다
+- [x] 허용하지 않은 태그와 속성이 결과에 없다

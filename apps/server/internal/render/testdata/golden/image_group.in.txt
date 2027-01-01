@@ -1,0 +1,20 @@
+::prose-img-grid{columns="3"}
+![아침](plain-a)
+
+![저녁](plain-b "노을")
+
+![밤](plain-c)
+::
+
+::prose-img-grid
+![빈 줄 없이](plain-a)
+![이어 쓴다](plain-b "설명")
+::
+
+::prose-img-grid{columns="1"}
+![하나](plain-a)
+::
+
+::prose-img-grid{columns="4"}
+![넷](plain-a) ![같은 줄](plain-b)
+::

@@ -1,0 +1,21 @@
+<aside data-callout="note">
+<p>알림 <strong>본문</strong>
+이어진 줄</p>
+</aside>
+<aside data-callout="tip">
+<p>도움말</p>
+</aside>
+<aside data-callout="important">
+<p>중요</p>
+</aside>
+<aside data-callout="warning">
+<p>경고</p>
+</aside>
+<aside data-callout="caution">
+<p>주의</p>
+</aside>
+<aside data-callout="note">
+<p>빈 줄 뒤의 본문</p>
+</aside>
+<aside data-callout="tip">
+</aside>

@@ -1,0 +1,11 @@
+<h2 id="fn-1-2">Fn 1</h2>
+<p>본문<sup><a href="#fn-1" id="fnref-1">1</a></sup>에서 두 번<sup><a href="#fn-1" id="fnref-1-2">1</a></sup> 가리킨다.</p>
+<h2 id="fn-1-3">fn 1</h2>
+<h2 id="fnref-1-3">Fnref 1</h2>
+<h2 id="fnref-1-2-2">fnref 1 2</h2>
+<section data-footnotes="">
+<ol>
+<li id="fn-1"><p>각주 <a href="#fnref-1">↩</a> <a href="#fnref-1-2">↩</a></p>
+</li>
+</ol>
+</section>

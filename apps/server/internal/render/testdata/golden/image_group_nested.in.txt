@@ -1,0 +1,20 @@
+> ::prose-img-grid{columns="2"}
+> ![가](plain-a "설명")
+>
+> ![나](plain-b)
+> ::
+
+- 항목
+
+  ::prose-img-grid{columns="3"}
+  ![다](plain-a)
+
+  ![라](plain-b)
+  ::
+
+> ::prose-img-grid
+> ![인용 안에서 열고](plain-a)
+
+::
+
+밖에서는 닫히지 않는다.

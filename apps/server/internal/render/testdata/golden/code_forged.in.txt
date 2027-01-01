@@ -1,0 +1,19 @@
+```go" onclick="alert(1)
+x
+```
+
+```go><script>alert(1)</script>
+x
+```
+
+```go [a" onclick="alert(1).go]
+x
+```
+
+```go [<img src=x>]
+x
+```
+
+```go class=evil data-callout=note [ok.go]
+x
+```

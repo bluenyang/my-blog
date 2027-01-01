@@ -1,0 +1,22 @@
+<blockquote>
+<p>[!DANGER]
+모르는 종류</p>
+</blockquote>
+<blockquote>
+<p>[!NOTE] 제목
+뒤에 글이 있다</p>
+</blockquote>
+<blockquote>
+<p>첫 줄이 아니다</p>
+<p>[!NOTE]</p>
+</blockquote>
+<blockquote>
+<p>[!NOTE&#34; onclick=&#34;alert(1)]
+값 끼워 넣기</p>
+</blockquote>
+<blockquote>
+<p>[!]
+빈 종류</p>
+</blockquote>
+<p>[!NOTE]
+인용문이 아니다</p>

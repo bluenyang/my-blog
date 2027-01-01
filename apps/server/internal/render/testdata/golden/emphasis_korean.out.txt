@@ -1,0 +1,5 @@
+<p><strong>값(value)</strong>을 쓰고, <strong>&#34;인용&#34;</strong>은 그대로, <strong><code>코드</code></strong>를 넣고, &#34;<strong>태그</strong>&#34;를 쓴다.</p>
+<p><strong>중요!</strong>라고 적고 <strong>끝.</strong>입니다. <strong><a href="/a">링크</a></strong>로 간다.</p>
+<p><em>기울임(italic)</em>도, <em><strong>둘(both)</strong></em>도, <del>취소(cancel)</del>는 된다.</p>
+<p>가<strong>나</strong>다, <strong>영문abc</strong>와, 中<strong>文(字)</strong>は</p>
+<p>짝이 없는 **별표와 a * b * c 는 그대로 둔다.</p>

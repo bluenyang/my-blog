@@ -1,0 +1,8 @@
+<pre data-lang="go" data-filename="main.go"><code><span class="kn">package</span><span class="w"> </span><span class="nx">main</span><span class="w">
+</span></code></pre>
+<pre data-lang="go" data-filename="cmd/내 파일 &amp; co.go"><code><span class="kn">package</span><span class="w"> </span><span class="nx">main</span><span class="w">
+</span></code></pre>
+<pre data-filename="메모.txt"><code>언어 없이 이름만
+</code></pre>
+<pre data-lang="go"><code><span class="kn">package</span><span class="w"> </span><span class="nx">main</span><span class="w">
+</span></code></pre>
