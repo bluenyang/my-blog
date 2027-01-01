@@ -42,15 +42,20 @@ SET media_id = excluded.media_id;
 DELETE FROM legacy_ids WHERE blog_id = $1 AND entity = $2 AND directus_id = $3;
 
 -- name: ListImportedUsers :many
-SELECT u.*
+-- 사용자는 블로그에 속하지 않는다. shared는 다른 블로그도 이 사용자를 쓴다는 뜻이다.
+SELECT sqlc.embed(u),
+       (EXISTS (SELECT FROM legacy_ids AS o WHERE o.user_id = u.id AND o.blog_id <> sqlc.arg(blog_id))
+           OR EXISTS (SELECT FROM posts AS p WHERE p.author_id = u.id AND p.blog_id <> sqlc.arg(blog_id)))::boolean AS shared
 FROM users AS u
-WHERE u.id IN (SELECT l.user_id FROM legacy_ids AS l WHERE l.blog_id = $1 AND l.entity = 'user');
+WHERE u.id IN (SELECT l.user_id FROM legacy_ids AS l WHERE l.blog_id = sqlc.arg(blog_id));
 
 -- name: InsertUser :one
 INSERT INTO users (nickname, avatar_key) VALUES ($1, $2) RETURNING id;
 
 -- name: UpdateUser :exec
-UPDATE users SET nickname = $2, avatar_key = $3 WHERE id = $1;
+-- memberships는 v1.1.0에 생긴다. 그 전에는 이 블로그로 가져온 사용자인지로 거른다.
+UPDATE users SET nickname = $2, avatar_key = $3
+WHERE users.id = $1 AND users.id IN (SELECT l.user_id FROM legacy_ids AS l WHERE l.blog_id = sqlc.arg(blog_id));
 
 -- name: ListMedia :many
 SELECT * FROM media WHERE blog_id = $1;

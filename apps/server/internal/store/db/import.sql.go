@@ -402,21 +402,34 @@ func (q *Queries) ListCategories(ctx context.Context, blogID int64) ([]Category,
 }
 
 const listImportedUsers = `-- name: ListImportedUsers :many
-SELECT u.id, u.nickname, u.avatar_key
+SELECT u.id, u.nickname, u.avatar_key,
+       (EXISTS (SELECT FROM legacy_ids AS o WHERE o.user_id = u.id AND o.blog_id <> $1)
+           OR EXISTS (SELECT FROM posts AS p WHERE p.author_id = u.id AND p.blog_id <> $1))::boolean AS shared
 FROM users AS u
-WHERE u.id IN (SELECT l.user_id FROM legacy_ids AS l WHERE l.blog_id = $1 AND l.entity = 'user')
+WHERE u.id IN (SELECT l.user_id FROM legacy_ids AS l WHERE l.blog_id = $1)
 `
 
-func (q *Queries) ListImportedUsers(ctx context.Context, blogID int64) ([]User, error) {
+type ListImportedUsersRow struct {
+	User   User
+	Shared bool
+}
+
+// 사용자는 블로그에 속하지 않는다. shared는 다른 블로그도 이 사용자를 쓴다는 뜻이다.
+func (q *Queries) ListImportedUsers(ctx context.Context, blogID int64) ([]ListImportedUsersRow, error) {
 	rows, err := q.db.Query(ctx, listImportedUsers, blogID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []User
+	var items []ListImportedUsersRow
 	for rows.Next() {
-		var i User
-		if err := rows.Scan(&i.ID, &i.Nickname, &i.AvatarKey); err != nil {
+		var i ListImportedUsersRow
+		if err := rows.Scan(
+			&i.User.ID,
+			&i.User.Nickname,
+			&i.User.AvatarKey,
+			&i.Shared,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1038,17 +1051,25 @@ func (q *Queries) UpdateTag(ctx context.Context, arg UpdateTagParams) error {
 }
 
 const updateUser = `-- name: UpdateUser :exec
-UPDATE users SET nickname = $2, avatar_key = $3 WHERE id = $1
+UPDATE users SET nickname = $2, avatar_key = $3
+WHERE users.id = $1 AND users.id IN (SELECT l.user_id FROM legacy_ids AS l WHERE l.blog_id = $4)
 `
 
 type UpdateUserParams struct {
 	ID        int64
 	Nickname  string
 	AvatarKey pgtype.Text
+	BlogID    int64
 }
 
+// memberships는 v1.1.0에 생긴다. 그 전에는 이 블로그로 가져온 사용자인지로 거른다.
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
-	_, err := q.db.Exec(ctx, updateUser, arg.ID, arg.Nickname, arg.AvatarKey)
+	_, err := q.db.Exec(ctx, updateUser,
+		arg.ID,
+		arg.Nickname,
+		arg.AvatarKey,
+		arg.BlogID,
+	)
 	return err
 }
 

@@ -39,8 +39,10 @@ type Report struct {
 	// MissingPosts는 Directus에서 사라졌지만 지우지 않고 남겨 둔 글이다.
 	MissingPosts []int64 `json:"missingPosts"`
 	// Kept는 Directus에서 사라졌지만 남겨 둔 글이 쓰고 있어 지우지 않은 분류다.
-	Kept       []string `json:"kept"`
-	UnusedTags int      `json:"unusedTags"`
+	Kept []string `json:"kept"`
+	// SharedUsers는 달라졌지만 다른 블로그도 써서 고치지 않은 글쓴이다.
+	SharedUsers []string `json:"sharedUsers"`
+	UnusedTags  int      `json:"unusedTags"`
 	// EmptyAlt는 대체 글이 없는 이미지가 있는 글이다.
 	EmptyAlt []EmptyAlt `json:"emptyAlt"`
 	// Leftovers는 마크다운 표기가 글자로 남은 글이다.
@@ -74,6 +76,7 @@ func (r *Report) describe(c *content) {
 	r.HiddenPosts = append([]int64{}, r.HiddenPosts...)
 	r.MissingPosts = append([]int64{}, r.MissingPosts...)
 	r.Kept = append([]string{}, r.Kept...)
+	r.SharedUsers = append([]string{}, r.SharedUsers...)
 	for _, p := range c.skipped {
 		r.SkippedPosts = append(r.SkippedPosts, SkippedPost{Number: p.Number, Status: p.Status, Visibility: deref(p.Visibility)})
 	}
@@ -134,6 +137,7 @@ func (r Report) WriteText(out io.Writer) error {
 	section("공개를 그만둬 초안으로 내린 글", each(r.HiddenPosts, postNumber))
 	section("Directus에서 사라졌지만 지우지 않은 글", each(r.MissingPosts, postNumber))
 	section("남겨 둔 글이 쓰고 있어 지우지 않은 분류", r.Kept)
+	section("다른 블로그도 써서 고치지 않은 글쓴이", r.SharedUsers)
 	section("대체 글이 없는 이미지", each(r.EmptyAlt, func(e EmptyAlt) string {
 		return fmt.Sprintf("%d번: %d개", e.Number, e.Images)
 	}))

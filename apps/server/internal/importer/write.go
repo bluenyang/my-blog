@@ -143,10 +143,17 @@ func (w *writer) finishBlog(old db.Blog, exists bool) error {
 	return nil
 }
 
+// syncUsers는 다른 블로그와 함께 쓰는 사용자를 고치지 않는다. 그 블로그의 글쓴이까지 바뀌기 때문이다.
 func (w *writer) syncUsers() error {
-	rows, err := w.q.ListImportedUsers(w.ctx, w.blogID)
+	list, err := w.q.ListImportedUsers(w.ctx, w.blogID)
 	if err != nil {
 		return fmt.Errorf("list users: %w", err)
+	}
+	rows := make([]db.User, len(list))
+	shared := map[int64]bool{}
+	for i, row := range list {
+		rows[i] = row.User
+		shared[row.User.ID] = row.Shared
 	}
 	k := &kind[directus.User, db.User]{
 		entity: "user", want: w.content.users, rows: rows,
@@ -156,12 +163,18 @@ func (w *writer) syncUsers() error {
 			avatar := w.content.avatars[u.ID]
 			return db.User{ID: id, Nickname: nickname(u), AvatarKey: text(&avatar)}
 		},
-		equal: same[db.User],
+		equal: func(old, updated db.User) bool {
+			if old != updated && shared[old.ID] {
+				w.report.SharedUsers = append(w.report.SharedUsers, old.Nickname)
+				return true
+			}
+			return old == updated
+		},
 		insert: func(r db.User) (int64, error) {
 			return w.q.InsertUser(w.ctx, db.InsertUserParams{Nickname: r.Nickname, AvatarKey: r.AvatarKey})
 		},
 		update: func(r db.User) error {
-			return w.q.UpdateUser(w.ctx, db.UpdateUserParams(r))
+			return w.q.UpdateUser(w.ctx, db.UpdateUserParams{BlogID: w.blogID, ID: r.ID, Nickname: r.Nickname, AvatarKey: r.AvatarKey})
 		},
 	}
 	s := &step[directus.User, db.User]{kind: k, matched: match(k, w.legacy["user"])}

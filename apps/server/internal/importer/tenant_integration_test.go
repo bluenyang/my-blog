@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -68,6 +69,36 @@ func TestOtherBlogIsUntouched(t *testing.T) {
 	f.remove("posts", "post-2")
 	f.run(t)
 	sameRows(t, "twin after hiding posts of sample", f.snapshot(t, "twin"), twin)
+}
+
+// 사용자는 블로그에 속하지 않는다. 다른 블로그도 쓰는 사용자를 고치면 그 블로그의 글쓴이까지 바뀐다.
+func TestSharedUserIsUntouched(t *testing.T) {
+	t.Parallel()
+	for name, share := range map[string]string{
+		"다른 블로그도 가져온 사용자": `UPDATE legacy_ids SET user_id = 1 WHERE blog_id = 2 AND entity = 'user'`,
+		"다른 블로그의 글쓴이":     `UPDATE posts SET author_id = 1 WHERE blog_id = 2`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			f := setup(t)
+			f.run(t)
+			if _, err := f.twin(t).importer.Run(t.Context(), "twin"); err != nil {
+				t.Fatal(err)
+			}
+			f.exec(t, share)
+			users := `SELECT to_jsonb(u)::text FROM users u ORDER BY id`
+			before := f.query(t, users)
+			if report := f.run(t); report.Changed || len(report.SharedUsers) != 0 {
+				t.Errorf("report without a change = %+v", report)
+			}
+			f.source.Set("users", "user-1", "nickname", "다른 이름")
+			report := f.run(t)
+			if report.Changed || !slices.Equal(report.SharedUsers, []string{"달토끼"}) {
+				t.Errorf("report = %+v", report)
+			}
+			f.expect(t, users, before...)
+		})
+	}
 }
 
 // 함께 시작하면 하나만 돌고 나머지는 이유를 알리며 끝난다. 블로그는 하나고 버전은 한 번만 오른다.

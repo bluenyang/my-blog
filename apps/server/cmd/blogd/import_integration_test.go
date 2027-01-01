@@ -132,7 +132,7 @@ func TestImportCommand(t *testing.T) {
 		t.Errorf("second import = %s", stdout)
 	}
 	// 읽는 쪽이 null을 따로 다루지 않게 빈 목록도 배열이다
-	for _, name := range []string{"skippedPosts", "hiddenPosts", "missingPosts", "kept", "emptyAlt", "leftovers"} {
+	for _, name := range []string{"skippedPosts", "hiddenPosts", "missingPosts", "kept", "sharedUsers", "emptyAlt", "leftovers"} {
 		if _, ok := report[name].([]any); !ok {
 			t.Errorf("%s = %v, want an array", name, report[name])
 		}
