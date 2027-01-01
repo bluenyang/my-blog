@@ -57,6 +57,7 @@ func New() *Renderer {
 		),
 		goldmark.WithParserOptions(
 			parser.WithBlockParsers(util.Prioritized(gridParser{}, 800)),
+			parser.WithInlineParsers(util.Prioritized(singleTilde{}, 498)),
 			parser.WithParagraphTransformers(util.Prioritized(callouts{}, 50), util.Prioritized(tableLimit{}, 60)),
 		),
 		goldmark.WithRendererOptions(renderer.WithNodeRenderers(util.Prioritized(nodes{formatter: codeFormatter()}, 100))),

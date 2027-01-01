@@ -229,3 +229,18 @@ func TestSizeLimit(t *testing.T) {
 	}
 	mustRender(t, r, strings.Repeat("a", 256<<10))
 }
+
+func TestTilde(t *testing.T) {
+	t.Parallel()
+	r := render.New()
+	for md, want := range map[string]string{
+		"10~20의 값과 60~80의 값":    "<p>10~20의 값과 60~80의 값</p>",
+		"~하나~ ~~둘~~은 ~~10~20~~": "<p>~하나~ <del>둘</del>은 <del>10~20</del></p>",
+		"앞 ~~~셋~~~ 끝~":          "<p>앞 ~~~셋~~~ 끝~</p>",
+		"`a~b~c` \\~x~":         "<p><code>a~b~c</code> ~x~</p>",
+	} {
+		if got := strings.TrimSpace(mustRender(t, r, md).HTML); got != want {
+			t.Errorf("render %q = %q, want %q", md, got, want)
+		}
+	}
+}
