@@ -72,6 +72,10 @@ docker compose run --rm server import directus --blog bluenyang   # 컨테이너
 - 몇 번을 돌려도 된다. 달라진 것만 고치고, 달라진 것이 없으면 "바뀐 것 없음"이 나온다. 공개 내용이 달라졌을 때만 콘텐츠 버전이 1 오른다.
 - 이미지를 모두 올린 뒤 DB를 트랜잭션 하나로 쓴다. 이미지를 하나라도 받지 못하거나 원본에 문제가 있으면 목록을 보여 주고 1로 끝나며, DB는 그대로다. 고친 뒤 다시 돌리면 올려 둔 이미지를 쓴다.
 - 전에 가져온 글이 Directus에서 사라지면 지우지 않고 보고서에 적는다. 공개를 그만둔 글은 초안으로 내린다.
+- 토큰은 숨긴 글까지 읽을 수 있는 읽기 전용 토큰을 권한다. 토큰이 없거나 권한이 좁으면 숨긴 글이 "사라진 글"로 보여 **계속 공개된다**. 그때는 보고서의 "Directus에서 사라졌지만 지우지 않은 글"을 꼭 확인한다.
+- 한 번에 하나만 돈다. 이미 도는 중이면 `another import is running`으로 바로 끝난다.
+- `already used by another ...`는 남겨 둔 글이나 분류가 같은 번호나 slug를 쓰고 있다는 뜻이다. 어느 쪽이 맞는지 정해 Directus나 blogd의 것을 바꾼 뒤 다시 돌린다.
+- 원문의 이미지 주소도 `BLOGD_PUBLIC_MEDIA_URL` 아래의 주소로 바꿔 저장한다.
 - 시각은 Directus가 시간대 없이 준다. 한국 시간으로 읽어 UTC로 저장한다.
 
 가져온 글을 지금 사이트와 비교하려면 저장소 루트에서 돌린다. 다른 곳이 있으면 목록을 보여 준다.
@@ -97,7 +101,7 @@ node script/compare-render.mjs https://blog.bluenyang.kr < /tmp/posts.ndjson
 | `BLOGD_S3_ENDPOINT`, `BLOGD_S3_REGION`, `BLOGD_S3_BUCKET` | server      | 미디어 저장소의 주소(경로 없이), 리전(기본 `us-east-1`), 버킷. 버킷은 먼저 만들어 둔다         |
 | `BLOGD_S3_ACCESS_KEY`, `BLOGD_S3_SECRET_KEY`              | server      | 미디어 저장소 자격 증명                                                                        |
 | `BLOGD_PUBLIC_MEDIA_URL`                                  | server      | 공개 응답과 본문 HTML의 이미지 주소 앞에 붙는 URL. 바꾸면 다시 가져와야 본문에 반영된다        |
-| `BLOGD_DIRECTUS_URL`, `BLOGD_DIRECTUS_TOKEN`              | server      | `blogd import directus` 전용. 공개로 읽을 수 있으면 토큰은 비워 둔다                           |
+| `BLOGD_DIRECTUS_URL`, `BLOGD_DIRECTUS_TOKEN`              | server      | `blogd import directus` 전용. 토큰은 숨긴 글까지 읽는 읽기 전용을 권한다                       |
 | `BLOG_SLUG`                                               | web         | 이 web이 보여줄 블로그                                                                         |
 | `BLOGD_URL`                                               | 사이트 빌더 | 부르는 blogd 주소. 내부 네트워크 주소                                                          |
 | `PUBLIC_SITE_URL`                                         | web         | canonical, sitemap의 기준 URL                                                                  |
