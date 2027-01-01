@@ -21,7 +21,7 @@ import (
 const snapshotShape = 1
 
 type SnapshotReader interface {
-	Snapshot(ctx context.Context, slug string, skip func(version int64, mediaURL string) bool) (*content.SiteSnapshot, error)
+	Snapshot(ctx context.Context, slug string, skip func(content.Revision) bool) (*content.SiteSnapshot, error)
 }
 
 func handleSnapshot(logger *slog.Logger, reader SnapshotReader) http.HandlerFunc {
@@ -36,8 +36,8 @@ func handleSnapshot(logger *slog.Logger, reader SnapshotReader) http.HandlerFunc
 		slug := r.PathValue("blog")
 		var tag string
 		var unchanged bool
-		snapshot, err := reader.Snapshot(ctx, slug, func(version int64, mediaURL string) bool {
-			tag = snapshotETag(slug, version, mediaURL)
+		snapshot, err := reader.Snapshot(ctx, slug, func(rev content.Revision) bool {
+			tag = snapshotETag(slug, rev)
 			unchanged = matchesETag(r.Header.Values("If-None-Match"), tag)
 			return unchanged || r.Method == http.MethodHead
 		})
@@ -103,9 +103,9 @@ func encodeSnapshot(body *bytes.Buffer, snapshot *content.SiteSnapshot, compress
 	return nil
 }
 
-func snapshotETag(slug string, version int64, mediaURL string) string {
+func snapshotETag(slug string, rev content.Revision) string {
 	// 압축한 응답과 원문이 같은 약한 태그를 쓴다.
-	key := fmt.Sprintf("%d\n%d\n%q\n%q", snapshotShape, version, slug, mediaURL)
+	key := fmt.Sprintf("%d\n%s\n%d\n%q\n%q", snapshotShape, rev.Epoch, rev.Version, slug, rev.MediaURL)
 	return fmt.Sprintf(`W/"%x"`, sha256.Sum256([]byte(key)))
 }
 

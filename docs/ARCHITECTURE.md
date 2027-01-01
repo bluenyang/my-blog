@@ -112,7 +112,7 @@ blogd에 내장한다.
 ### 2.6 데이터 모델 (초안)
 
 ```
-blogs(id, slug, title, description, public_url, content_version, deployed_version, next_post_number, settings...)
+blogs(id, slug, title, description, public_url, content_version, content_epoch, deployed_version, next_post_number, settings...)
 users(id, dex_subject, email, nickname, avatar_key)
 memberships(blog_id, user_id, role)               -- owner | editor | author
 posts(id, blog_id, number, slug, title, summary, summary_source, status, visibility,
@@ -203,6 +203,7 @@ legacy_ids(blog_id, entity, directus_id, user_id, category_id, tag_id, series_id
 - 홈랩 정비 때 k8s로 옮긴다. blogd와 사이트 빌더는 무상태라 Deployment로 옮기면 된다. 마이그레이션은 `blogd migrate`(바이너리 안).
 - 비밀값(DB, S3, Dex 클라이언트, LLM 키, Cloudflare 토큰)은 환경변수로만 주입한다. 목록은 [INSTALLATION.md](INSTALLATION.md).
 - 백업은 홈랩의 Postgres/MinIO 백업 체계에 새 DB와 버킷을 추가한다.
+- 백업을 되돌리면 `content_version`이 뒤로 간다. 예전 스냅샷이 304로 다시 쓰이지 않게 `UPDATE blogs SET content_epoch = gen_random_uuid()`를 실행한다.
 
 ---
 

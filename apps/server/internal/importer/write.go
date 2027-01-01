@@ -116,6 +116,7 @@ func (w *writer) finishBlog(old db.Blog, exists bool) error {
 	b := w.content.blog
 	b.ID = w.blogID
 	b.ContentVersion = old.ContentVersion
+	b.ContentEpoch = old.ContentEpoch
 	b.NextPostNumber = old.NextPostNumber
 	if exists && b != old {
 		w.changed = true

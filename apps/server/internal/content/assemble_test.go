@@ -53,6 +53,23 @@ func TestLicense(t *testing.T) {
 	}
 }
 
+func TestCoversNeverFallBackToOriginal(t *testing.T) {
+	for _, tt := range []struct {
+		name, mime, variants string
+		ok                   bool
+	}{
+		{"SVG", "image/svg+xml", "[]", true},
+		{"GIF", "image/gif", "[]", true},
+		{"변형본 없는 PNG", "image/png", "[]", false},
+		{"깨진 변형본", "image/png", "{", false},
+	} {
+		rows := snapshotRows{covers: []db.Medium{{ID: 1, Key: "k", Mime: tt.mime, Variants: []byte(tt.variants)}}}
+		if _, err := rows.assemble("https://media.example.com"); (err == nil) != tt.ok {
+			t.Errorf("%s: %v", tt.name, err)
+		}
+	}
+}
+
 func TestSnapshotLinks(t *testing.T) {
 	rows := snapshotRows{
 		categories: []db.Category{{ID: 1}},

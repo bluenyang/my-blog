@@ -217,7 +217,7 @@ func TestMigrateTableLockTimeout(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = blocker.Rollback(context.WithoutCancel(t.Context())) }()
-	if _, err := blocker.Exec(t.Context(), "SELECT FROM posts WHERE blog_id = 1"); err != nil {
+	if _, err := blocker.Exec(t.Context(), "SELECT FROM posts JOIN blogs ON blogs.id = posts.blog_id"); err != nil {
 		t.Fatal(err)
 	}
 

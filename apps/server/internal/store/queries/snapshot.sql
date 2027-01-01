@@ -1,6 +1,6 @@
 -- name: SnapshotVersion :one
 -- 조건부 요청은 본문과 블로그 설명을 읽기 전에 끝낼 수 있다.
-SELECT id, content_version FROM blogs WHERE slug = $1;
+SELECT id, content_version, content_epoch::text AS content_epoch FROM blogs WHERE slug = $1;
 
 -- name: SnapshotBlog :one
 SELECT * FROM blogs WHERE id = sqlc.arg(blog_id);

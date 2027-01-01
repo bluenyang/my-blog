@@ -12,7 +12,7 @@ import (
 )
 
 const snapshotBlog = `-- name: SnapshotBlog :one
-SELECT id, slug, title, description, public_url, ccl_enabled, commercial_use, change_policy, license_note, content_version, next_post_number FROM blogs WHERE id = $1
+SELECT id, slug, title, description, public_url, ccl_enabled, commercial_use, change_policy, license_note, content_version, next_post_number, content_epoch FROM blogs WHERE id = $1
 `
 
 func (q *Queries) SnapshotBlog(ctx context.Context, blogID int64) (Blog, error) {
@@ -30,6 +30,7 @@ func (q *Queries) SnapshotBlog(ctx context.Context, blogID int64) (Blog, error) 
 		&i.LicenseNote,
 		&i.ContentVersion,
 		&i.NextPostNumber,
+		&i.ContentEpoch,
 	)
 	return i, err
 }
@@ -323,18 +324,19 @@ func (q *Queries) SnapshotTags(ctx context.Context, blogID int64) ([]Tag, error)
 }
 
 const snapshotVersion = `-- name: SnapshotVersion :one
-SELECT id, content_version FROM blogs WHERE slug = $1
+SELECT id, content_version, content_epoch::text AS content_epoch FROM blogs WHERE slug = $1
 `
 
 type SnapshotVersionRow struct {
 	ID             int64
 	ContentVersion int64
+	ContentEpoch   string
 }
 
 // 조건부 요청은 본문과 블로그 설명을 읽기 전에 끝낼 수 있다.
 func (q *Queries) SnapshotVersion(ctx context.Context, slug string) (SnapshotVersionRow, error) {
 	row := q.db.QueryRow(ctx, snapshotVersion, slug)
 	var i SnapshotVersionRow
-	err := row.Scan(&i.ID, &i.ContentVersion)
+	err := row.Scan(&i.ID, &i.ContentVersion, &i.ContentEpoch)
 	return i, err
 }

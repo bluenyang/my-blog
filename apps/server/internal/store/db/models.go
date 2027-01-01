@@ -20,6 +20,7 @@ type Blog struct {
 	LicenseNote    pgtype.Text
 	ContentVersion int64
 	NextPostNumber int64
+	ContentEpoch   pgtype.UUID
 }
 
 type Category struct {

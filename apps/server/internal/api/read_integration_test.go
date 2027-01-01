@@ -151,9 +151,9 @@ type racingReader struct {
 	race func()
 }
 
-func (r racingReader) Snapshot(ctx context.Context, slug string, skip func(int64, string) bool) (*content.SiteSnapshot, error) {
-	return r.Reader.Snapshot(ctx, slug, func(version int64, media string) bool {
-		stop := skip(version, media)
+func (r racingReader) Snapshot(ctx context.Context, slug string, skip func(content.Revision) bool) (*content.SiteSnapshot, error) {
+	return r.Reader.Snapshot(ctx, slug, func(rev content.Revision) bool {
+		stop := skip(rev)
 		r.race()
 		return stop
 	})
@@ -243,9 +243,15 @@ func TestConditionalRequests(t *testing.T) {
 	if res := request(t, http.MethodGet, serve(t, moved)+"/v1/blogs/empty/snapshot", "If-None-Match", tag); res.status != http.StatusOK {
 		t.Errorf("after moving media: %d", res.status)
 	}
-	exec(t, pool, "UPDATE blogs SET content_version = content_version + 1")
-	if res := request(t, http.MethodGet, target, "If-None-Match", tag); res.status != http.StatusOK {
-		t.Errorf("after publishing: %d", res.status)
+	for name, change := range map[string]string{
+		"발행":          "content_version = content_version + 1",
+		"같은 버전의 새 DB": "content_epoch = gen_random_uuid()",
+	} {
+		tag := request(t, http.MethodHead, target).header.Get("ETag")
+		exec(t, pool, "UPDATE blogs SET "+change+" WHERE slug = 'empty'")
+		if res := request(t, http.MethodGet, target, "If-None-Match", tag); res.status != http.StatusOK {
+			t.Errorf("%s: %d", name, res.status)
+		}
 	}
 }
 
@@ -261,6 +267,10 @@ func TestHeadAndEncoding(t *testing.T) {
 		}
 		if head.status != http.StatusOK || len(head.body) != 0 {
 			t.Errorf("%s: HEAD = %d %q", accept, head.status, head.body)
+		}
+		again := request(t, http.MethodHead, target, "If-None-Match", head.header.Get("ETag"))
+		if again.status != http.StatusNotModified || len(again.body) != 0 {
+			t.Errorf("%s: conditional HEAD = %d %q", accept, again.status, again.body)
 		}
 		for _, name := range []string{"ETag", "Cache-Control", "Vary", "Content-Type", "Content-Encoding"} {
 			if head.header.Get(name) != get.header.Get(name) {

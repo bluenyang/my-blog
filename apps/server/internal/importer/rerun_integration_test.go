@@ -23,7 +23,8 @@ var blogTables = []string{
 func (f *fixture) snapshot(t *testing.T, blog string) []string {
 	t.Helper()
 	parts := []string{
-		`SELECT 'blogs ' || to_jsonb(x)::text FROM blogs x WHERE slug = '%[1]s'`,
+		// content_epoch는 DB마다 다른 무작위 값이다
+		`SELECT 'blogs ' || (to_jsonb(x) - 'content_epoch')::text FROM blogs x WHERE slug = '%[1]s'`,
 		`SELECT 'users ' || to_jsonb(x)::text FROM users x WHERE id IN (
 			SELECT user_id FROM legacy_ids l JOIN blogs b ON b.id = l.blog_id WHERE b.slug = '%[1]s')`,
 	}

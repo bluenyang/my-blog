@@ -13,6 +13,13 @@ import (
 	"github.com/bluenyang/my-blog/apps/server/internal/store/db"
 )
 
+// Revision이 같으면 스냅샷의 내용도 같다.
+type Revision struct {
+	Epoch    string
+	Version  int64
+	MediaURL string
+}
+
 type Reader struct {
 	Store    *store.Store
 	MediaURL string
@@ -20,7 +27,7 @@ type Reader struct {
 
 // Snapshot은 버전 확인과 본문 조회 사이에 발행이 일어나도 같은 시점의 값을 준다.
 // skip이 참이면 나머지 조회를 생략하고 nil을 돌려준다.
-func (r Reader) Snapshot(ctx context.Context, slug string, skip func(version int64, mediaURL string) bool) (*SiteSnapshot, error) {
+func (r Reader) Snapshot(ctx context.Context, slug string, skip func(Revision) bool) (*SiteSnapshot, error) {
 	// PostgreSQL은 이런 글자를 받지 않아 조회하면 오류가 난다
 	if !utf8.ValidString(slug) || strings.ContainsRune(slug, 0) {
 		return nil, ErrBlogNotFound
@@ -37,7 +44,7 @@ func (r Reader) Snapshot(ctx context.Context, slug string, skip func(version int
 		if err != nil {
 			return fmt.Errorf("read snapshot version: %w", err)
 		}
-		skipped = skip(v.ContentVersion, r.MediaURL)
+		skipped = skip(Revision{Epoch: v.ContentEpoch, Version: v.ContentVersion, MediaURL: r.MediaURL})
 		if skipped {
 			return nil
 		}
