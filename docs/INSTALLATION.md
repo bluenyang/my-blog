@@ -46,7 +46,7 @@ pnpm --filter ./apps/web dev
 
 ## 스테이징 (홈랩)
 
-`http://<staging-host>:8910`에서 열리고 `10.73.0.0/16`에서만 접근된다. 모든 응답에 `X-Robots-Tag: noindex`가 붙는다. v0.2.0에서는 server만 띄우고, web은 v0.3.0부터 `--profile web`으로 함께 띄운다.
+`http://<staging-host>:8910`에서 열리고 `10.73.0.0/16`에서만 접근된다. 모든 응답에 `X-Robots-Tag: noindex`가 붙는다. v0.2.0에서는 server만 띄우고, web은 v0.3.0부터 `.env`에 `COMPOSE_PROFILES=web`을 적어 함께 띄운다.
 
 ### 처음 한 번
 
@@ -81,6 +81,7 @@ pnpm --filter ./apps/web dev
 
    ```bash
    cp .env.example .env && chmod 600 .env
+   chmod 644 Caddyfile      # gateway는 root가 아닌 사용자로 읽는다
    ```
 
    `IMAGE_TAG`는 `latest` 대신 버전(`v0.2.0`)을 적는다. 그래야 무엇이 떠 있는지 알고 되돌릴 수 있다. `GATEWAY_BIND`에는 호스트의 랩 주소를, `DATA_NETWORK`와 `STORAGE_NETWORK`에는 Postgres와 MinIO가 붙어 있는 Docker 네트워크를 적는다.
@@ -123,7 +124,7 @@ docker compose up -d
 docker compose stop gateway server
 docker compose run --rm server migrate down     # 새 IMAGE_TAG인 채로
 # .env의 IMAGE_TAG를 예전 버전으로 바꾼다
-docker compose up -d                            # 끝나면 /readyz와 snapshot을 확인한다
+docker compose up -d                            # 끝나면 /readyz와 snapshot을 확인한다. web을 띄웠으면 /도
 ```
 
 백업을 되돌렸으면 server를 띄우기 전에 `UPDATE blogs SET content_epoch = gen_random_uuid();`를 실행한다([이유](ARCHITECTURE.md#4-환경과-배포)).
@@ -163,6 +164,7 @@ node script/compare-render.mjs https://blog.bluenyang.kr < /tmp/posts.ndjson
 | 변수                                                      | 쓰는 곳     | 설명                                                                                           |
 | --------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
 | `IMAGE_TAG`                                               | compose     | 배포할 이미지 태그 (`v0.2.0`, `latest`)                                                        |
+| `COMPOSE_PROFILES`                                        | compose     | `web`이면 web까지 띄운다. 비우면 server와 gateway만                                            |
 | `GATEWAY_BIND`, `GATEWAY_PORT`                            | compose     | 스테이징 gateway가 묶일 주소와 포트 (기본 `127.0.0.1:8910`)                                    |
 | `GATEWAY_ALLOW`                                           | gateway     | 접근을 허용할 대역 (기본 `10.73.0.0/16`)                                                       |
 | `DATA_NETWORK`, `STORAGE_NETWORK`                         | compose     | Postgres, MinIO가 있는 외부 네트워크 이름                                                      |

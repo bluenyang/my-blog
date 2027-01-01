@@ -1,7 +1,6 @@
 # 배포용 (스테이징, 운영). 홈랩에서 GHCR 이미지로 띄운다.
 #
-#   cd docker && docker compose up -d                 # server와 gateway
-#   cd docker && docker compose --profile web up -d   # web까지 (v0.3.0부터)
+#   cd docker && docker compose up -d   # .env에 COMPOSE_PROFILES=web을 적으면 web까지 (v0.3.0부터)
 #
 # 로컬에서는 compose.dev.yaml을 겹쳐 쓴다:
 #   docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up -d postgres s3
