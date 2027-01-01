@@ -2,7 +2,9 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +16,8 @@ import (
 func newLogger(w io.Writer, level slog.Level) *slog.Logger {
 	return slog.New(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level}))
 }
+
+func ready(context.Context) error { return nil }
 
 func do(t *testing.T, h http.Handler, method, target string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -36,12 +40,13 @@ func logEntry(t *testing.T, buf *bytes.Buffer) map[string]any {
 }
 
 func TestHandlerRoutes(t *testing.T) {
-	h := NewHandler(slog.New(slog.DiscardHandler))
+	h := NewHandler(slog.New(slog.DiscardHandler), ready)
 	tests := []struct {
 		name, method, target string
 		status               int
 	}{
 		{"상태 확인", http.MethodGet, "/healthz", http.StatusOK},
+		{"준비 확인", http.MethodGet, "/readyz", http.StatusOK},
 		{"모르는 경로", http.MethodGet, "/nope", http.StatusNotFound},
 		{"하위 경로", http.MethodGet, "/healthz/x", http.StatusNotFound},
 		{"잘못된 메서드", http.MethodPost, "/healthz", http.StatusMethodNotAllowed},
@@ -56,7 +61,7 @@ func TestHandlerRoutes(t *testing.T) {
 }
 
 func TestHealthBody(t *testing.T) {
-	res := do(t, NewHandler(slog.New(slog.DiscardHandler)), http.MethodGet, "/healthz")
+	res := do(t, NewHandler(slog.New(slog.DiscardHandler), ready), http.MethodGet, "/healthz")
 	if got := res.Body.String(); got != "ok\n" {
 		t.Errorf("body = %q, want %q", got, "ok\n")
 	}
@@ -67,7 +72,7 @@ func TestHealthBody(t *testing.T) {
 
 func TestAccessLog(t *testing.T) {
 	var buf bytes.Buffer
-	do(t, NewHandler(newLogger(&buf, slog.LevelInfo)), http.MethodPost, "/missing?token=s3cret")
+	do(t, NewHandler(newLogger(&buf, slog.LevelInfo), ready), http.MethodPost, "/missing?token=s3cret")
 
 	// 쿼리 문자열은 어느 필드에도 없어야 한다
 	for _, leak := range []string{"token", "s3cret"} {
@@ -89,16 +94,39 @@ func TestAccessLog(t *testing.T) {
 	}
 }
 
-func TestHealthLoggedAtDebugOnly(t *testing.T) {
-	var buf bytes.Buffer
-	do(t, NewHandler(newLogger(&buf, slog.LevelInfo)), http.MethodGet, "/healthz")
-	if buf.Len() != 0 {
-		t.Errorf("log at info = %s, want none", &buf)
-	}
+func TestProbesLoggedAtDebugOnly(t *testing.T) {
+	for _, path := range []string{"/healthz", "/readyz"} {
+		t.Run(path, func(t *testing.T) {
+			var buf bytes.Buffer
+			do(t, NewHandler(newLogger(&buf, slog.LevelInfo), ready), http.MethodGet, path)
+			if buf.Len() != 0 {
+				t.Errorf("log at info = %s, want none", &buf)
+			}
 
-	do(t, NewHandler(newLogger(&buf, slog.LevelDebug)), http.MethodGet, "/healthz")
-	if got := logEntry(t, &buf)["level"]; got != "DEBUG" {
-		t.Errorf("level = %v, want DEBUG", got)
+			do(t, NewHandler(newLogger(&buf, slog.LevelDebug), ready), http.MethodGet, path)
+			if got := logEntry(t, &buf)["level"]; got != "DEBUG" {
+				t.Errorf("level = %v, want DEBUG", got)
+			}
+		})
+	}
+}
+
+// 이유는 로그에만 남고 응답에는 나오지 않는다.
+func TestNotReady(t *testing.T) {
+	var buf bytes.Buffer
+	h := NewHandler(newLogger(&buf, slog.LevelInfo), func(ctx context.Context) error {
+		if _, ok := ctx.Deadline(); !ok {
+			t.Error("ready called without a deadline")
+		}
+		return errors.New("dial db.internal")
+	})
+	res := do(t, h, http.MethodGet, "/readyz")
+	if res.Code != http.StatusServiceUnavailable || res.Body.String() != "not ready\n" {
+		t.Errorf("response = %d %q", res.Code, res.Body)
+	}
+	entry := logEntry(t, &buf)
+	if entry["level"] != "WARN" || entry["error"] != "dial db.internal" {
+		t.Errorf("log = %v", entry)
 	}
 }
 

@@ -12,11 +12,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/bluenyang/my-blog/apps/server/internal/api"
 	"github.com/bluenyang/my-blog/apps/server/internal/config"
+	"github.com/bluenyang/my-blog/apps/server/internal/store"
 )
 
 // version은 빌드할 때 -ldflags로 넣는다.
@@ -25,9 +27,12 @@ var version = "dev"
 const usage = `usage: blogd <command>
 
 commands:
-  serve         HTTP 서버를 띄운다
-  healthcheck   떠 있는 서버가 응답하는지 확인한다 (컨테이너용)
-  version       버전을 출력한다
+  serve            HTTP 서버를 띄운다. DB 스키마는 바꾸지 않는다
+  migrate up       아직 적용하지 않은 마이그레이션을 모두 적용한다
+  migrate down     마지막 마이그레이션 하나를 되돌린다. 그 테이블의 데이터도 지워진다
+  migrate status   마이그레이션마다 적용된 때를 출력한다
+  healthcheck      떠 있는 서버가 응답하는지 확인한다 (컨테이너용)
+  version          버전을 출력한다
 `
 
 // errUsage는 명령을 잘못 썼다는 뜻이다. 종료 코드 2로 끝난다.
@@ -58,17 +63,19 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		}
 		return errUsage
 	}
-	if flags.NArg() != 1 {
-		flags.Usage()
-		return errUsage
-	}
 
-	switch flags.Arg(0) {
+	switch strings.Join(flags.Args(), " ") {
 	case "version":
 		_, err := fmt.Fprintln(stdout, version)
 		return err
 	case "serve":
 		return serve(ctx, getenv, stderr)
+	case "migrate up":
+		return migrate(ctx, getenv, stdout, migrateUp)
+	case "migrate down":
+		return migrate(ctx, getenv, stdout, migrateDown)
+	case "migrate status":
+		return migrate(ctx, getenv, stdout, migrateStatus)
 	case "healthcheck":
 		return healthcheck(ctx, getenv)
 	default:
@@ -78,18 +85,24 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 }
 
 func serve(ctx context.Context, getenv func(string) string, stderr io.Writer) error {
-	cfg, err := config.Load(getenv)
+	cfg, err := config.Load(getenv, config.DatabaseURL)
 	if err != nil {
 		return err
 	}
 	logger := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
+
+	st, err := store.Open(ctx, cfg.DatabaseURL.Reveal())
+	if err != nil {
+		return fmt.Errorf("open store: %w", err)
+	}
+	defer st.Close()
 
 	var lc net.ListenConfig
 	ln, err := lc.Listen(ctx, "tcp", cfg.HTTPAddr)
 	if err != nil {
 		return fmt.Errorf("listen: %w", err)
 	}
-	return api.Serve(ctx, ln, api.NewHandler(logger), logger)
+	return api.Serve(ctx, ln, api.NewHandler(logger, st.Ready), logger)
 }
 
 func healthcheck(ctx context.Context, getenv func(string) string) error {
