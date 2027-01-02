@@ -39,6 +39,7 @@ jobs:
       tag: ${{ steps.next.outputs.tag }}
       prerelease: ${{ steps.next.outputs.prerelease }}
       previous: ${{ steps.next.outputs.previous }}
+      apps: ${{ steps.apps.outputs.apps }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -49,6 +50,14 @@ jobs:
           VERSION: ${{ inputs.version }}
           SUFFIX: ${{ inputs.suffix }}
         run: bash script/next-version.sh "$BUMP" "$VERSION" "$SUFFIX" | tee -a "$GITHUB_OUTPUT"
+      # 아직 코드가 없는 앱은 이미지를 만들지 않는다
+      - id: apps
+        name: Apps with code
+        run: |
+          apps=()
+          [ -f apps/server/go.mod ] && apps+=(server)
+          [ -f apps/web/package.json ] && apps+=(web)
+          echo "apps=$(jq -cn '$ARGS.positional' --args "${apps[@]}")" | tee -a "$GITHUB_OUTPUT"
       - name: Tag must not exist
         env:
           TAG: ${{ steps.next.outputs.tag }}
@@ -73,7 +82,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        app: [server, web]
+        app: ${{ fromJSON(needs.version.outputs.apps) }}
     steps:
       - uses: actions/checkout@v7
       - name: Image name

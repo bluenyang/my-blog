@@ -2,7 +2,7 @@
 #
 # 의존 서비스만 (server와 web은 로컬 프로세스로 띄운다, 권장):
 #   docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up -d postgres s3
-# 전부 컨테이너로 (느리다):
+# 전부 컨테이너로 (느리다. web은 v0.3.0부터 --profile web을 더한다):
 #   docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up --build
 
 services:

@@ -7,15 +7,23 @@
 :8910 {
 	header X-Robots-Tag "noindex, nofollow"
 
-	@outside not remote_ip {$GATEWAY_ALLOW}
-	respond @outside "forbidden" 403
+	# route 밖에서는 Caddy가 handle을 respond보다 먼저 처리해 아무도 막지 못한다
+	route {
+		@outside not remote_ip {$GATEWAY_ALLOW}
+		respond @outside "forbidden" 403
 
-	@server path /v1/* /admin/v1/* /healthz /readyz
-	handle @server {
-		reverse_proxy server:8080
+		@server path /v1/* /admin/v1/* /healthz /readyz
+		handle @server {
+			reverse_proxy server:8080
+		}
+
+		handle {
+			reverse_proxy web:4321
+		}
 	}
 
-	handle {
-		reverse_proxy web:4321
+	# server나 web이 떠 있지 않다
+	handle_errors 502 {
+		respond "upstream is not running" 503
 	}
 }
