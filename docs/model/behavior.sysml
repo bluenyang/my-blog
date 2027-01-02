@@ -104,7 +104,8 @@ package BlogBehavior {
 
     action purgeIfExpired {
       doc /* 한 트랜잭션에서 글을 잠그고, 지워진 상태이며 restoreUntil이 지났을 때만 글, 이력, 태그 연결을 지운다.
-             발행한 적이 있으면 PostTombstone을, 그리고 postPurged 이벤트를 남긴다.
+             발행한 적이 있는 public 글이면 PostTombstone을, 그리고 postPurged 이벤트를 남긴다.
+             protected 글은 번호도 알리지 않으므로 흔적을 남기지 않는다.
              되살렸거나 다시 지워 restoreUntil이 미뤄졌으면 아무것도 하지 않는다. */
     }
 
@@ -182,7 +183,7 @@ package BlogBehavior {
       doc /* restoreUntil 전까지 되살릴 수 있다. 410. */
     }
     state purged {
-      doc /* 되살릴 수 없다. 발행한 적이 있으면 PostTombstone만 남아 410. */
+      doc /* 되살릴 수 없다. 발행한 적이 있는 public 글이면 PostTombstone만 남아 410. 그 밖에는 404. */
     }
 
     transition publish first draft accept Publish then published;

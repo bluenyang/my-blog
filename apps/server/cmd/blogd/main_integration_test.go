@@ -24,6 +24,7 @@ func startServe(t *testing.T, databaseURL string) (addr string, stop func() stri
 	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
 	vars := map[string]string{
 		"BLOGD_HTTP_ADDR": freeAddr(t), "BLOGD_DATABASE_URL": databaseURL, "BLOGD_LOG_LEVEL": "debug",
+		"BLOGD_PUBLIC_MEDIA_URL": "https://media.example.com",
 	}
 	reader, stderr := io.Pipe()
 	served := make(chan error, 1)

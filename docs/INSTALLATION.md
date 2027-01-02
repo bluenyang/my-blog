@@ -30,6 +30,7 @@ bash script/init-loctx.sh
 cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml -f docker/compose.dev.yaml up -d postgres s3
 export BLOGD_DATABASE_URL='postgres://blogd:blogd@127.0.0.1:55432/blogd?sslmode=disable' # trufflehog:ignore (dev only)
+export BLOGD_PUBLIC_MEDIA_URL=http://localhost:59000/blog-media
 (cd apps/server && go run ./cmd/blogd migrate up && go run ./cmd/blogd serve)
 pnpm --filter ./apps/web dev
 ```
@@ -100,7 +101,7 @@ node script/compare-render.mjs https://blog.bluenyang.kr < /tmp/posts.ndjson
 | `BLOGD_DATABASE_URL`                                      | server      | PostgreSQL 접속 URL. `serve`, `migrate`에 꼭 필요하다. 비밀번호의 특수문자는 퍼센트 인코딩한다 |
 | `BLOGD_S3_ENDPOINT`, `BLOGD_S3_REGION`, `BLOGD_S3_BUCKET` | server      | 미디어 저장소의 주소(경로 없이), 리전(기본 `us-east-1`), 버킷. 버킷은 먼저 만들어 둔다         |
 | `BLOGD_S3_ACCESS_KEY`, `BLOGD_S3_SECRET_KEY`              | server      | 미디어 저장소 자격 증명                                                                        |
-| `BLOGD_PUBLIC_MEDIA_URL`                                  | server      | 공개 응답과 본문 HTML의 이미지 주소 앞에 붙는 URL. 바꾸면 다시 가져와야 본문에 반영된다        |
+| `BLOGD_PUBLIC_MEDIA_URL`                                  | server      | `serve`, `import`에 필요한 공개 이미지 주소. 바꾸면 다시 가져와야 본문에 반영된다              |
 | `BLOGD_DIRECTUS_URL`, `BLOGD_DIRECTUS_TOKEN`              | server      | `blogd import directus` 전용. 토큰은 숨긴 글까지 읽는 읽기 전용을 권한다                       |
 | `BLOG_SLUG`                                               | web         | 이 web이 보여줄 블로그                                                                         |
 | `BLOGD_URL`                                               | 사이트 빌더 | 부르는 blogd 주소. 내부 네트워크 주소                                                          |

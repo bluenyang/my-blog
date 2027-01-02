@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 05: snapshot API
 
-상태: 승인됨 (2027-01-02)
+상태: 구현 끝 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `feat/v0.2.0-snapshot` (스택: plan 04 위)
 
@@ -12,7 +12,8 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 - `apps/server/api/openapi.yaml`, `internal/content/`, `internal/api/`, `internal/store/`(쿼리)
 - `docs/public/api.md`, `docs/public/README.md`
-- `test/script/`(모델과 계약 비교), CI(openapi 검사)
+- `apps/server/api/`(모델과 계약 비교. YAML을 읽어야 해서 `test/script/` 대신 Go 테스트로), `script/openapi.sh`, CI(openapi 검사)
+- 리뷰에서 더한 것: `migrations/00002_content_epoch.sql`, 가져오기의 블로그 비교, 백업 복원 절차. DB를 다시 만들면 버전이 처음부터 늘어 예전 `ETag`와 겹치기 때문이다
 
 ## 규칙
 
@@ -26,13 +27,13 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 작업 단위 (커밋 단위)
 
-- [ ] `feat(api): define snapshot contract`
-- [ ] `feat(server): query site snapshot`
-- [ ] `feat(server): serve site snapshot`
-- [ ] `test(server): keep internal data out of the snapshot`
-- [ ] `test(script): match openapi with the model`
-- [ ] `ci: validate openapi`
-- [ ] `docs: describe the read api`
+- [x] `feat(api): define snapshot contract`
+- [x] `feat(server): query site snapshot`
+- [x] `feat(server): serve site snapshot`
+- [x] `test(server): keep internal data out of the snapshot`
+- [x] `test(api): match openapi with the model`
+- [x] `ci: validate openapi`
+- [x] `docs: describe the read api`
 
 ## 테스트
 
@@ -46,5 +47,5 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 완료 기준
 
-- [ ] 51편의 snapshot이 1초 안에 나온다
-- [ ] 계약, 모델, 구현이 서로 맞는 것을 테스트가 확인한다
+- [x] 51편의 snapshot이 1초 안에 나온다
+- [x] 계약, 모델, 구현이 서로 맞는 것을 테스트가 확인한다

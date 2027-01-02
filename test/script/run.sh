@@ -75,6 +75,12 @@ printf '`WebhookDelivery.signature`\n' > "$broken/a.md"
 check "unreachable item is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
 rm -rf "$broken"
 
+# agy는 아무것도 못 해도 0으로 끝난다
+fake="$(mktemp -d)"
+printf '#!/bin/sh\n' > "$fake/agy" && chmod +x "$fake/agy"
+check "empty scenario run fails" 1 "$(cd "$root" && PATH="$fake:$PATH" script/scenario.sh test/scenarios/_template.md >/dev/null 2>&1; echo $?)"
+rm -rf "$fake"
+
 # 가져온 글을 지금 사이트와 비교하는 도구
 check "rendered posts are compared" 0 "$(node "$root/test/script/compare-render.mjs" >&2; echo $?)"
 

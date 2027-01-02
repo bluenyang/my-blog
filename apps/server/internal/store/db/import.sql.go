@@ -113,7 +113,7 @@ func (q *Queries) DeleteTags(ctx context.Context, arg DeleteTagsParams) error {
 }
 
 const findBlog = `-- name: FindBlog :one
-SELECT id, slug, title, description, public_url, ccl_enabled, commercial_use, change_policy, license_note, content_version, next_post_number FROM blogs WHERE slug = $1
+SELECT id, slug, title, description, public_url, ccl_enabled, commercial_use, change_policy, license_note, content_version, next_post_number, content_epoch FROM blogs WHERE slug = $1
 `
 
 func (q *Queries) FindBlog(ctx context.Context, slug string) (Blog, error) {
@@ -131,6 +131,7 @@ func (q *Queries) FindBlog(ctx context.Context, slug string) (Blog, error) {
 		&i.LicenseNote,
 		&i.ContentVersion,
 		&i.NextPostNumber,
+		&i.ContentEpoch,
 	)
 	return i, err
 }

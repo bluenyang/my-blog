@@ -13,10 +13,13 @@ import (
 const readyTimeout = 2 * time.Second
 
 // NewHandler는 모든 경로를 묶은 핸들러를 만든다. ready는 요청을 처리할 수 없으면 이유를 돌려준다.
-func NewHandler(logger *slog.Logger, ready func(context.Context) error) http.Handler {
+func NewHandler(logger *slog.Logger, ready func(context.Context) error, reader SnapshotReader) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
 	mux.HandleFunc("GET /readyz", handleReady(logger, ready))
+	mux.HandleFunc("/v1/blogs/{blog}/snapshot", handleSnapshot(logger, reader))
+	mux.HandleFunc("/v1", notFound)
+	mux.HandleFunc("/v1/", notFound)
 	return logRequests(logger, mux)
 }
 

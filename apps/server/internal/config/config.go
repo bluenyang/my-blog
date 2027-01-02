@@ -51,6 +51,15 @@ var logLevels = map[string]slog.Level{
 	"error": slog.LevelError,
 }
 
+// LoadServe는 끝의 슬래시를 떼고도 이미지 기준 주소가 남아야 한다.
+func LoadServe(getenv func(string) string) (Config, error) {
+	cfg, err := Load(getenv, DatabaseURL, publicMediaURL)
+	if err == nil && cfg.PublicMediaURL == "" {
+		return Config{}, fmt.Errorf("load config: %s: required", publicMediaURL)
+	}
+	return cfg, err
+}
+
 // Load는 설정을 읽는다. required에는 명령이 꼭 써야 하는 환경변수의 이름을 준다.
 // 잘못된 값과 빠진 값이 여럿이면 모두 모아서 알린다.
 func Load(getenv func(string) string, required ...string) (Config, error) {

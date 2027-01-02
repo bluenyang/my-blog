@@ -4,6 +4,7 @@
 
 ```bash
 export BLOGD_DATABASE_URL='postgres://blogd:blogd@127.0.0.1:55432/blogd?sslmode=disable' # trufflehog:ignore (dev only)
+export BLOGD_PUBLIC_MEDIA_URL=http://localhost:59000/blog-media
 go run ./cmd/blogd migrate up       # 스키마를 만든다. serve는 스키마를 바꾸지 않는다
 go run ./cmd/blogd serve            # :8080
 go run ./cmd/blogd healthcheck      # 떠 있는 서버 확인
@@ -19,6 +20,7 @@ golangci-lint fmt && golangci-lint run
 | `cmd/blogd/`              | 명령과 종료 코드                                             |
 | `internal/config/`        | 환경변수 읽기                                                |
 | `internal/api/`           | HTTP 경계: 경로, 요청 로그, 서버 수명                        |
+| `internal/content/`       | 공개 글과 사이트 설정을 한 시점의 스냅샷으로 묶기            |
 | `internal/store/`         | DB 연결, 트랜잭션, 마이그레이션 실행                         |
 | `internal/store/queries/` | sqlc가 읽는 쿼리. 결과는 `internal/store/db/`(고치지 않는다) |
 | `internal/render/`        | 마크다운을 본문 HTML, 목차, 읽는 시간으로 바꾸기             |
@@ -36,6 +38,7 @@ golangci-lint fmt && golangci-lint run
 - 다른 트랜잭션이 테이블을 쥐고 있으면 30초 뒤 실패한다. 그 트랜잭션이 끝난 뒤 다시 돌린다. 더 기다리려면 접속 URL에 `lock_timeout`을 적는다.
 - DB의 스키마가 바이너리보다 새로우면 `up`, `down`, `status`가 모두 실패한다. 맞는 버전의 이미지로 돌린다.
 - 쿼리나 마이그레이션을 바꾸면 저장소 루트에서 `script/sqlc.sh generate`를 돌린다(Docker 필요). CI가 `diff`로 확인한다.
+- `api/openapi.yaml`을 바꾸면 `script/openapi.sh`로 검사한다(Docker 필요).
 
 ## 통합 테스트
 

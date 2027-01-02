@@ -1,0 +1,305 @@
+openapi: 3.1.0
+info:
+  title: blogd 읽기 API
+  version: 1.0.0
+  description: 선택 필드는 값이 없으면 생략하고 목록은 비어 있어도 배열로 준다. v1에서 필드가 추가될 수 있다.
+  license: { name: MIT, identifier: MIT }
+servers:
+  - url: /
+    description: blogd를 설치한 주소.
+# 인증 없는 읽기 전용이다.
+security: []
+paths:
+  /v1/blogs/{blog}/snapshot:
+    parameters:
+      - name: blog
+        in: path
+        required: true
+        description: 블로그의 slug.
+        schema: { type: string, minLength: 1 }
+      - name: If-None-Match
+        in: header
+        description: 이전 ETag 목록 또는 별표. 약한 비교로 일치하면 304를 돌려준다.
+        schema: { type: string }
+    get:
+      operationId: getSiteSnapshot
+      summary: 한 시점의 공개 글과 사이트 설정을 읽는다.
+      responses:
+        '200':
+          description: 사이트를 만드는 데 필요한 공개 데이터.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            Vary: { $ref: '#/components/headers/Vary' }
+            Content-Encoding:
+              description: gzip으로 압축했을 때만 보낸다.
+              schema: { type: string, const: gzip }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteSnapshot' }
+        '304':
+          description: 저장해 둔 응답을 그대로 쓸 수 있다. 본문은 없다.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            Vary: { $ref: '#/components/headers/Vary' }
+        '404':
+          description: 해당 블로그가 없다.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '405':
+          description: 읽기 요청이 아니다.
+          headers:
+            Allow:
+              description: 쓸 수 있는 메서드.
+              required: true
+              schema: { type: string, const: 'GET, HEAD' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '500':
+          description: 스냅샷을 만들 수 없다.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    head:
+      operationId: checkSiteSnapshot
+      summary: 본문 없이 스냅샷의 ETag만 읽는다.
+      description: 바뀌었는지 볼 때 쓴다. 본문을 만들지 않으므로 200이어도 GET이 성공한다는 뜻은 아니다.
+      responses:
+        '200':
+          description: 지금 스냅샷의 헤더. 본문은 없다.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            Vary: { $ref: '#/components/headers/Vary' }
+        '304':
+          description: 저장해 둔 응답을 그대로 쓸 수 있다. 본문은 없다.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            Vary: { $ref: '#/components/headers/Vary' }
+        '404':
+          description: 해당 블로그가 없다. 본문은 없다.
+        '500':
+          description: 스냅샷을 만들 수 없다. 본문은 없다.
+components:
+  headers:
+    ETag:
+      description: 압축 여부와 무관한 스냅샷의 약한 식별자.
+      required: true
+      schema: { type: string }
+    CacheControl:
+      description: 응답을 다시 쓰기 전에 서버에 확인한다.
+      required: true
+      schema: { type: string, const: no-cache }
+    Vary:
+      description: 요청의 압축 설정에 따라 응답이 달라진다.
+      required: true
+      schema: { type: string, const: Accept-Encoding }
+  schemas:
+    ReadResponse:
+      type: object
+      required: [outcome]
+      properties:
+        outcome:
+          description: 읽기 결과. 스냅샷의 성공 응답은 항상 ok다.
+          type: string
+          enum: [ok, moved, notFound, gone]
+        location:
+          description: moved일 때 이동할 주소.
+          type: string
+    SiteResponse:
+      allOf:
+        - $ref: '#/components/schemas/ReadResponse'
+        - type: object
+          required: [blogInfo, postCount, categories, tags, seriesList, navigation, goneNumbers]
+          properties:
+            blogInfo:
+              description: 블로그의 공개 설정.
+              $ref: '#/components/schemas/PublicBlog'
+            postCount:
+              description: 공개 글 수.
+              type: integer
+              minimum: 0
+            categories:
+              description: 글이 없는 항목도 포함한 카테고리 목록.
+              type: array
+              items: { $ref: '#/components/schemas/PublicCategory' }
+            tags:
+              description: 글이 없는 항목도 포함한 태그 목록.
+              type: array
+              items: { $ref: '#/components/schemas/PublicTag' }
+            seriesList:
+              description: 글이 없는 항목도 포함한 시리즈 목록.
+              type: array
+              items: { $ref: '#/components/schemas/PublicSeries' }
+            navigation:
+              description: 표시 순서대로 나열한 최상위 메뉴.
+              type: array
+              items: { $ref: '#/components/schemas/PublicLink' }
+            goneNumbers:
+              description: 공개 발행 후 지운 글의 번호. 완전히 지운 글도 포함하며 오름차순이다.
+              type: array
+              uniqueItems: true
+              items: { type: integer, format: int64, minimum: 1 }
+    SiteSnapshot:
+      allOf:
+        - $ref: '#/components/schemas/SiteResponse'
+        - type: object
+          required: [contentVersion, posts]
+          properties:
+            contentVersion:
+              description: 블로그의 공개 내용이 바뀔 때마다 증가하는 버전.
+              type: integer
+              format: int64
+              minimum: 0
+            posts:
+              description: 공개 발행한 글 전체. 발행 시각이 최신인 글부터 주며 같으면 번호가 큰 글이 먼저다.
+              type: array
+              items: { $ref: '#/components/schemas/PostDetail' }
+    PublicBlog:
+      type: object
+      required: [slug, title, description, publicUrl]
+      properties:
+        slug: { type: string, description: 블로그를 식별하는 경로 이름. }
+        title: { type: string, description: 블로그 제목. }
+        description: { type: string, description: 블로그 소개. }
+        publicUrl: { type: string, description: 블로그의 공개 주소. }
+        license:
+          description: 블로그에서 사용하도록 설정한 라이선스.
+          $ref: '#/components/schemas/PublicLicense'
+    PublicLicense:
+      type: object
+      required: [code, url, commercialUse, changePolicy]
+      properties:
+        code: { type: string, description: 버전을 포함한 CC 라이선스 이름. }
+        url: { type: string, description: Creative Commons의 라이선스 주소. }
+        commercialUse: { type: boolean, description: 상업적 이용 허용 여부. }
+        changePolicy:
+          description: 순서대로 변경 허용, 같은 조건으로 공유, 변경 금지.
+          type: string
+          enum: [allow, shareAlike, noDerivative]
+        note: { type: string, description: 블로그가 덧붙인 이용 안내. }
+    PublicCategory:
+      type: object
+      required: [slug, name, postCount]
+      properties:
+        slug: { type: string, description: 카테고리의 경로 이름. }
+        name: { type: string, description: 카테고리 이름. }
+        icon: { type: string, description: 카테고리 아이콘 이름. }
+        parentSlug: { type: string, description: 바로 위 카테고리의 경로 이름. }
+        postCount: { type: integer, minimum: 0, description: 하위 카테고리까지 합친 공개 글 수. }
+    PublicTag:
+      type: object
+      required: [slug, name, postCount]
+      properties:
+        slug: { type: string, description: 태그의 경로 이름. }
+        name: { type: string, description: 태그 이름. }
+        postCount: { type: integer, minimum: 0, description: 이 태그를 붙인 공개 글 수. }
+    PublicSeries:
+      type: object
+      required: [slug, name, description, postCount]
+      properties:
+        slug: { type: string, description: 시리즈의 경로 이름. }
+        name: { type: string, description: 시리즈 이름. }
+        description: { type: string, description: 시리즈 소개. }
+        icon: { type: string, description: 시리즈 아이콘 이름. }
+        postCount: { type: integer, minimum: 0, description: 시리즈의 공개 글 수. }
+        cover:
+          description: 시리즈 표지.
+          $ref: '#/components/schemas/PublicImage'
+    PublicLink:
+      type: object
+      required: [label, children]
+      properties:
+        label: { type: string, description: 메뉴 이름. }
+        url: { type: string, description: 메뉴를 선택하면 이동할 주소. }
+        icon: { type: string, description: 메뉴 아이콘 이름. }
+        children:
+          description: 표시 순서대로 나열한 하위 메뉴.
+          type: array
+          items: { $ref: '#/components/schemas/PublicLink' }
+    PublicAuthor:
+      type: object
+      required: [nickname]
+      properties:
+        nickname: { type: string, description: 글쓴이의 공개 이름. }
+        avatarUrl: { type: string, description: 글쓴이의 프로필 이미지 주소. }
+    PublicImage:
+      type: object
+      required: [url, width, height, alt, srcset]
+      properties:
+        url:
+          { type: string, description: 가장 큰 변형본 주소. 변형본이 없는 SVG와 GIF는 원본 주소. }
+        width: { type: integer, minimum: 1, description: 해당 이미지의 픽셀 너비. }
+        height: { type: integer, minimum: 1, description: 해당 이미지의 픽셀 높이. }
+        alt: { type: string, description: 대체 글. 없으면 빈 문자열이다. }
+        srcset: { type: string, description: 너비별 변형본 목록. 변형본이 없으면 빈 문자열이다. }
+    PostSummary:
+      type: object
+      required:
+        [number, slug, title, publishedAt, updatedAt, readingMinutes, author, category, tags]
+      properties:
+        number:
+          { type: integer, format: int64, minimum: 1, description: 블로그 안에서 고유한 글 번호. }
+        slug: { type: string, description: 번호 뒤에 붙는 글의 경로 이름. }
+        title: { type: string, description: 글 제목. }
+        summary: { type: string, description: 글 요약. 아직 없으면 생략한다. }
+        publishedAt: { type: string, format: date-time, description: 처음 발행한 시각(UTC). }
+        updatedAt: { type: string, format: date-time, description: 마지막으로 고친 시각(UTC). }
+        readingMinutes: { type: integer, minimum: 1, description: 예상 읽기 시간(분). }
+        author:
+          description: 글쓴이.
+          $ref: '#/components/schemas/PublicAuthor'
+        category:
+          description: 글이 속한 카테고리.
+          $ref: '#/components/schemas/PublicCategory'
+        series:
+          description: 글이 속한 시리즈.
+          $ref: '#/components/schemas/PublicSeries'
+        seriesPosition: { type: integer, minimum: 1, description: 시리즈 안에서의 순번. }
+        tags:
+          description: 글에 붙은 태그.
+          type: array
+          items: { $ref: '#/components/schemas/PublicTag' }
+        cover:
+          description: 글 표지.
+          $ref: '#/components/schemas/PublicImage'
+    PostDetail:
+      allOf:
+        - $ref: '#/components/schemas/PostSummary'
+        - type: object
+          required: [contentHtml, contentMd, toc, seriesPosts]
+          properties:
+            contentHtml: { type: string, description: 저장할 때 만든 의미 HTML 본문. }
+            contentMd: { type: string, description: 마크다운 원문. }
+            toc:
+              description: 본문 순서대로 나열한 목차.
+              type: array
+              items: { $ref: '#/components/schemas/TocEntry' }
+            seriesPosts:
+              description: 현재 글을 포함해 시리즈 순번대로 나열한 공개 글.
+              type: array
+              items: { $ref: '#/components/schemas/PostSummary' }
+            previous:
+              description: 전체 공개 글 중 바로 이전에 발행한 글.
+              $ref: '#/components/schemas/PostSummary'
+            next:
+              description: 전체 공개 글 중 바로 다음에 발행한 글.
+              $ref: '#/components/schemas/PostSummary'
+    TocEntry:
+      type: object
+      required: [anchor, title, level]
+      properties:
+        anchor: { type: string, description: 해당 제목의 HTML id. }
+        title: { type: string, description: 서식을 뺀 제목. }
+        level: { type: integer, minimum: 1, description: 제목 단계. }
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, description: 오류 유형을 나타내는 URI. }
+        title: { type: string, description: 오류의 짧은 설명. }
+        status: { type: integer, description: HTTP 상태 코드. }

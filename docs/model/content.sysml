@@ -159,7 +159,7 @@ package BlogContent {
     }
   }
 
-  // 되살릴 기간이 지난 글의 흔적. 본문과 이력은 지워지고, 옛 URL에 410으로 답하는 데 필요한 것만 남는다
+  // 되살릴 기간이 지난 public 글의 흔적. 본문과 이력은 지워지고, 옛 URL에 410으로 답하는 데 필요한 것만 남는다
   item def PostTombstone :> BlogOwned {
     attribute number : Positive;
     attribute purgedAt : Timestamp;

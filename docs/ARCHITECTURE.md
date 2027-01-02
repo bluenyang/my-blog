@@ -112,7 +112,7 @@ blogd에 내장한다.
 ### 2.6 데이터 모델 (초안)
 
 ```
-blogs(id, slug, title, description, public_url, content_version, deployed_version, next_post_number, settings...)
+blogs(id, slug, title, description, public_url, content_version, content_epoch, deployed_version, next_post_number, settings...)
 users(id, dex_subject, email, nickname, avatar_key)
 memberships(blog_id, user_id, role)               -- owner | editor | author
 posts(id, blog_id, number, slug, title, summary, summary_source, status, visibility,
@@ -142,7 +142,7 @@ legacy_ids(blog_id, entity, directus_id, user_id, category_id, tag_id, series_id
 - 글은 카테고리 1개(필수), 시리즈 0~1개를 가진다. 글이 있는 카테고리는 지울 수 없다.
 - 발행한 글은 초안으로 되돌릴 수 있다. `published_at`은 처음 발행한 때로 남고 다시 발행해도 바뀌지 않는다.
 - 지운 글은 행을 남기고 `status`로 구분한다. `published_at`이 있으면 410, 없으면 404다. 지울 때 `restore_until`을 정한다(기본 30일 뒤, `blogs.settings`). 그 전까지 되살릴 수 있고 지우기 전 상태로 돌아간다. 작업자가 늦어도 이 시각이 지나면 되살릴 수 없다.
-- 지울 때 `post.purge` 작업을 `run_after = restore_until`로 함께 남긴다. 작업은 한 트랜잭션에서 글을 잠그고, 지워진 상태이며 `restore_until`이 지났을 때만 글과 이력을 지운다. 되살렸다가 다시 지운 글을 예전 작업이 먼저 지우지 않는다. 발행한 적이 있으면 `post_tombstones`에 번호만 남겨 계속 410으로 답한다.
+- 지울 때 `post.purge` 작업을 `run_after = restore_until`로 함께 남긴다. 작업은 한 트랜잭션에서 글을 잠그고, 지워진 상태이며 `restore_until`이 지났을 때만 글과 이력을 지운다. 되살렸다가 다시 지운 글을 예전 작업이 먼저 지우지 않는다. 발행한 적이 있는 `public` 글이면 `post_tombstones`에 번호만 남겨 계속 410으로 답한다. `protected` 글은 번호도 알리지 않으므로 남기지 않는다(404).
 - 글 번호 `number`는 블로그 안에서만 증가하고 다시 쓰지 않는다. 공개 URL `/posts/{number}-{slug}`는 지금과 같다.
 
 ---
@@ -203,6 +203,7 @@ legacy_ids(blog_id, entity, directus_id, user_id, category_id, tag_id, series_id
 - 홈랩 정비 때 k8s로 옮긴다. blogd와 사이트 빌더는 무상태라 Deployment로 옮기면 된다. 마이그레이션은 `blogd migrate`(바이너리 안).
 - 비밀값(DB, S3, Dex 클라이언트, LLM 키, Cloudflare 토큰)은 환경변수로만 주입한다. 목록은 [INSTALLATION.md](INSTALLATION.md).
 - 백업은 홈랩의 Postgres/MinIO 백업 체계에 새 DB와 버킷을 추가한다.
+- 백업을 되돌리면 `content_version`이 뒤로 간다. 예전 스냅샷이 304로 다시 쓰이지 않게, blogd를 띄우거나 다시 가져오기 전에 `UPDATE blogs SET content_epoch = gen_random_uuid()`를 실행한다.
 
 ---
 

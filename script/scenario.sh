@@ -20,4 +20,6 @@ Do not modify repository files. Report in Korean as a table: step, expected, act
 $(cat "$scenario")"
 
 agy -p "$prompt" --mode auto ${SCENARIO_MODEL:+--model "$SCENARIO_MODEL"} </dev/null > "$out"
+# 권한이 없어 아무것도 못 해도 agy는 0으로 끝난다
+[ -s "$out" ] || { rm -f "$out"; echo "agy wrote no report" >&2; exit 1; }
 echo "report written: $out"
