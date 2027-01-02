@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/bluenyang/my-blog/apps/server/internal/config"
 )
 
 func env(vars map[string]string) func(string) string {
@@ -54,6 +56,11 @@ func TestRunUsage(t *testing.T) {
 		{"migrate만", []string{"migrate"}, errUsage},
 		{"모르는 migrate", []string{"migrate", "redo"}, errUsage},
 		{"migrate의 남는 인자", []string{"migrate", "up", "extra"}, errUsage},
+		{"import만", []string{"import"}, errUsage},
+		{"블로그 없는 import", []string{"import", "directus"}, errUsage},
+		{"import의 모르는 플래그", []string{"import", "directus", "--nope"}, errUsage},
+		{"import의 남는 인자", []string{"import", "directus", "--blog", "a", "b"}, errUsage},
+		{"import의 도움말", []string{"import", "directus", "-h"}, flag.ErrHelp},
 		{"모르는 플래그", []string{"-nope"}, errUsage},
 		{"도움말", []string{"-h"}, flag.ErrHelp},
 	}
@@ -146,6 +153,18 @@ func TestServeErrors(t *testing.T) {
 				t.Errorf("run() error = %v, want it to contain %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestImportRequiresConfig(t *testing.T) {
+	err := run(t.Context(), []string{"import", "directus", "--blog", "sample"}, env(nil), io.Discard, io.Discard)
+	if err == nil {
+		t.Fatal("run() error = nil")
+	}
+	for _, name := range config.Import {
+		if !strings.Contains(err.Error(), name+": required") {
+			t.Errorf("error %q does not mention %s", err, name)
+		}
 	}
 }
 

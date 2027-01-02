@@ -31,6 +31,8 @@ commands:
   migrate up       아직 적용하지 않은 마이그레이션을 모두 적용한다
   migrate down     마지막 마이그레이션 하나를 되돌린다. 그 테이블의 데이터도 지워진다
   migrate status   마이그레이션마다 적용된 때를 출력한다
+  import directus --blog <slug> [--json]
+                   Directus의 블로그를 가져온다. 다시 돌리면 달라진 것만 고친다
   healthcheck      떠 있는 서버가 응답하는지 확인한다 (컨테이너용)
   version          버전을 출력한다
 `
@@ -64,6 +66,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		return errUsage
 	}
 
+	if args := flags.Args(); len(args) >= 2 && args[0] == "import" && args[1] == "directus" {
+		return importDirectus(ctx, args[2:], getenv, stdout, stderr)
+	}
 	switch strings.Join(flags.Args(), " ") {
 	case "version":
 		_, err := fmt.Fprintln(stdout, version)

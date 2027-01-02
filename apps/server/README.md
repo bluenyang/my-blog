@@ -7,6 +7,7 @@ export BLOGD_DATABASE_URL='postgres://blogd:blogd@127.0.0.1:55432/blogd?sslmode=
 go run ./cmd/blogd migrate up       # 스키마를 만든다. serve는 스키마를 바꾸지 않는다
 go run ./cmd/blogd serve            # :8080
 go run ./cmd/blogd healthcheck      # 떠 있는 서버 확인
+go run ./cmd/blogd import directus --blog bluenyang   # Directus에서 가져오기 (docs/INSTALLATION.md)
 go test -race ./...
 golangci-lint fmt && golangci-lint run
 ```
@@ -20,6 +21,10 @@ golangci-lint fmt && golangci-lint run
 | `internal/api/`           | HTTP 경계: 경로, 요청 로그, 서버 수명                        |
 | `internal/store/`         | DB 연결, 트랜잭션, 마이그레이션 실행                         |
 | `internal/store/queries/` | sqlc가 읽는 쿼리. 결과는 `internal/store/db/`(고치지 않는다) |
+| `internal/render/`        | 마크다운을 본문 HTML, 목차, 읽는 시간으로 바꾸기             |
+| `internal/directus/`      | Directus 읽기. 시험용 가짜 서버는 `directustest/`            |
+| `internal/media/`         | 이미지의 종류와 크기 확인, 변형본, S3                        |
+| `internal/importer/`      | 가져오기: 확인 → 이미지 → 렌더링 → DB → 보고서               |
 | `internal/dburl/`         | DB 접속 문자열 검사와 기본값                                 |
 | `internal/dbtest/`        | 통합 테스트용 임시 DB                                        |
 | `migrations/`             | 스키마. goose 형식의 SQL                                     |

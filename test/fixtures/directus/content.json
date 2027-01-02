@@ -1,0 +1,218 @@
+{
+  "blogs": [
+    {
+      "id": "blog-1",
+      "slug": "sample",
+      "name": "예시 블로그",
+      "description": "시험에 쓰는 가짜 블로그",
+      "url": "https://blog.example.com"
+    },
+    {
+      "id": "blog-2",
+      "slug": "other",
+      "name": "다른 블로그",
+      "description": null,
+      "url": "https://other.example.com"
+    }
+  ],
+  "blog_settings": [
+    {
+      "id": "settings-1",
+      "blog_id": "blog-1",
+      "allow_ccl": true,
+      "allow_commercial": false,
+      "change_content": "share_alike",
+      "license_note": "코드는 마음대로 써도 됩니다."
+    }
+  ],
+  "users": [
+    {
+      "id": "user-1",
+      "nickname": "달토끼",
+      "first_name": "Moon",
+      "last_name": "Rabbit",
+      "avatar": "asset-avatar"
+    },
+    {
+      "id": "user-2",
+      "nickname": null,
+      "first_name": "Other",
+      "last_name": "Person",
+      "avatar": null
+    }
+  ],
+  "categories": [
+    {
+      "id": "category-child",
+      "blog_id": "blog-1",
+      "parent_id": "category-root",
+      "slug": "go",
+      "name": "Go",
+      "icon": "mdi:go",
+      "sort_order": 1
+    },
+    {
+      "id": "category-root",
+      "blog_id": "blog-1",
+      "parent_id": null,
+      "slug": "language",
+      "name": "언어",
+      "icon": null,
+      "sort_order": 10
+    },
+    {
+      "id": "category-other",
+      "blog_id": "blog-2",
+      "parent_id": null,
+      "slug": "go",
+      "name": "다른 블로그의 Go",
+      "icon": null,
+      "sort_order": 0
+    }
+  ],
+  "tags": [
+    { "id": "tag-1", "blog_id": "blog-1", "slug": "intro", "name": "소개" },
+    { "id": "tag-2", "blog_id": "blog-1", "slug": "image", "name": "이미지" },
+    { "id": "tag-unused", "blog_id": "blog-1", "slug": "unused", "name": "글이 없는 태그" }
+  ],
+  "series": [
+    {
+      "id": "series-1",
+      "blog_id": "blog-1",
+      "slug": "first-steps",
+      "name": "첫 걸음",
+      "description": null,
+      "thumbnail": "asset-wide"
+    }
+  ],
+  "navigations": [
+    {
+      "id": "nav-child",
+      "blog_id": "blog-1",
+      "parent_id": "nav-root",
+      "label": "저장소",
+      "url": "https://git.example.com",
+      "icon": "mdi:git",
+      "sort_order": 0
+    },
+    {
+      "id": "nav-root",
+      "blog_id": "blog-1",
+      "parent_id": null,
+      "label": "링크",
+      "url": null,
+      "icon": null,
+      "sort_order": 0
+    }
+  ],
+  "posts": [
+    {
+      "id": "post-1",
+      "blog_id": "blog-1",
+      "author_id": "user-1",
+      "post_idx": 1,
+      "slug": "두-번째로-발행한-글",
+      "title": "두 번째로 발행한 글",
+      "summary": "번호는 1이지만 나중에 발행했습니다.",
+      "content": "첫 문단입니다.\n\n## 그림\n\n![넓은 그림](https://directus.example.com/assets/asset-wide)\n\n![벡터 그림](https://directus.example.com/assets/asset-vector)\n\n![작게 보이는 그림](https://directus.example.com/assets/asset-small.png?width=120)\n\n> [!NOTE]\n> 참고할 점입니다.\n\n```go\nfunc main() {}\n```\n",
+      "thumbnail": "asset-wide",
+      "status": "published",
+      "visibility": "public",
+      "published_at": "2025-03-02T01:30:00",
+      "updated_at": "2025-03-05T10:00:00",
+      "categories": [{ "categories_id": "category-child" }],
+      "tags": [{ "tags_id": "tag-1" }, { "tags_id": "tag-2" }],
+      "series": [{ "series_id": "series-1" }]
+    },
+    {
+      "id": "post-2",
+      "blog_id": "blog-1",
+      "author_id": "user-1",
+      "post_idx": 2,
+      "slug": "먼저-발행한-글",
+      "title": "먼저 발행한 글",
+      "summary": null,
+      "content": "## 움직이는 그림\n\n![](https://directus.example.com/assets/asset-moving)\n\n| 이름 | 값 |\n| ---- | -: |\n| 가   |  1 |\n",
+      "thumbnail": null,
+      "status": "published",
+      "visibility": "public",
+      "published_at": "2025-03-01T12:00:00",
+      "updated_at": "2025-03-01T12:00:00",
+      "categories": [{ "categories_id": "category-child" }],
+      "tags": [{ "tags_id": "tag-2" }],
+      "series": [{ "series_id": "series-1" }]
+    },
+    {
+      "id": "post-3",
+      "blog_id": "blog-1",
+      "author_id": "user-1",
+      "post_idx": 3,
+      "slug": "비밀번호가-필요한-글",
+      "title": "비밀번호가 필요한 글",
+      "summary": null,
+      "content": "공개하면 안 되는 내용",
+      "thumbnail": null,
+      "status": "published",
+      "visibility": "protected",
+      "published_at": "2025-03-03T12:00:00",
+      "updated_at": "2025-03-03T12:00:00",
+      "categories": [{ "categories_id": "category-child" }],
+      "tags": [],
+      "series": []
+    },
+    {
+      "id": "post-4",
+      "blog_id": "blog-1",
+      "author_id": "user-1",
+      "post_idx": 4,
+      "slug": "모르는-공개-범위",
+      "title": "모르는 공개 범위",
+      "summary": null,
+      "content": "공개하면 안 되는 내용",
+      "thumbnail": null,
+      "status": "published",
+      "visibility": "private",
+      "published_at": "2025-03-03T12:00:00",
+      "updated_at": "2025-03-03T12:00:00",
+      "categories": [{ "categories_id": "category-child" }],
+      "tags": [],
+      "series": []
+    },
+    {
+      "id": "post-5",
+      "blog_id": "blog-1",
+      "author_id": "user-1",
+      "post_idx": 5,
+      "slug": "초안",
+      "title": "초안",
+      "summary": null,
+      "content": "공개하면 안 되는 내용",
+      "thumbnail": null,
+      "status": "draft",
+      "visibility": "public",
+      "published_at": null,
+      "updated_at": "2025-03-04T12:00:00",
+      "categories": [],
+      "tags": [],
+      "series": []
+    },
+    {
+      "id": "post-other",
+      "blog_id": "blog-2",
+      "author_id": "user-2",
+      "post_idx": 1,
+      "slug": "다른-블로그의-글",
+      "title": "다른 블로그의 글",
+      "summary": null,
+      "content": "섞이면 안 되는 내용",
+      "thumbnail": null,
+      "status": "published",
+      "visibility": "public",
+      "published_at": "2025-03-01T12:00:00",
+      "updated_at": "2025-03-01T12:00:00",
+      "categories": [{ "categories_id": "category-other" }],
+      "tags": [],
+      "series": []
+    }
+  ]
+}

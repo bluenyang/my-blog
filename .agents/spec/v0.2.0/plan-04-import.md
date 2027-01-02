@@ -1,6 +1,6 @@
 # Spec v0.2.0 / plan 04: Directus 가져오기
 
-상태: 승인됨 (2027-01-02)
+상태: 구현 끝 (2027-01-02)
 intent: [v0.2.0](../../intent/v0.2.0.md)
 브랜치: `feat/v0.2.0-import` (스택: plan 03 위)
 
@@ -27,13 +27,15 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 작업 단위 (커밋 단위)
 
-- [ ] `feat(server): read content from directus`
-- [ ] `feat(server): store media with variants`
-- [ ] `feat(server): import a blog in one transaction`
-- [ ] `feat(server): report import results` 사람이 읽는 표와 `--json`
-- [ ] `test(server): cover repeated and failed imports`
-- [ ] `test(script): compare rendered posts with the live site`
-- [ ] `docs: describe importing from directus`
+- [x] `feat(server): read content from directus`
+- [x] `feat(server): store media with variants`
+- [x] `feat(server): import a blog in one transaction`
+- [x] `feat(server): report import results` 사람이 읽는 표와 `--json`
+- [x] `test(server): cover repeated and failed imports`
+- [x] `test(script): compare rendered posts with the live site`
+- [x] `docs: describe importing from directus`
+
+리뷰와 테스트에서 나온 것은 `fix(server...)`, `fix(script)` 커밋으로 고쳤다. 정한 것은 DECISIONS D50~D52에 있다.
 
 ## 테스트
 
@@ -48,6 +50,6 @@ intent: [v0.2.0](../../intent/v0.2.0.md)
 
 ## 완료 기준
 
-- [ ] 빈 DB에서 글 51편, 카테고리, 태그 198개, 시리즈 2개가 들어오고 본문에 Directus 주소가 남지 않는다
-- [ ] 두 번째 실행의 보고서가 "바뀐 것 없음"이다
-- [ ] 지금 사이트와 다른 곳이 없거나 이유가 적혀 있다
+- [x] 빈 DB에서 글 51편, 카테고리, 태그 198개, 시리즈 2개가 들어오고 본문에 Directus 주소가 남지 않는다
+- [x] 두 번째 실행의 보고서가 "바뀐 것 없음"이다
+- [x] 지금 사이트와 다른 곳이 없거나 이유가 적혀 있다

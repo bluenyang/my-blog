@@ -75,5 +75,8 @@ printf '`WebhookDelivery.signature`\n' > "$broken/a.md"
 check "unreachable item is found" 1 "$(node "$root/test/script/screens.mjs" "$broken" 2>/dev/null; echo $?)"
 rm -rf "$broken"
 
+# 가져온 글을 지금 사이트와 비교하는 도구
+check "rendered posts are compared" 0 "$(node "$root/test/script/compare-render.mjs" >&2; echo $?)"
+
 echo "passed: $pass, failed: $fail"
 [ "$fail" -eq 0 ]

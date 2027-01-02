@@ -11,7 +11,7 @@ func env(vars map[string]string) func(string) string {
 }
 
 func TestLoad(t *testing.T) {
-	defaults := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, DatabaseURL: NewSecret("")}
+	defaults := Config{HTTPAddr: ":8080", LogLevel: slog.LevelInfo, S3Region: "us-east-1"}
 	tests := []struct {
 		name string
 		vars map[string]string
@@ -34,6 +34,7 @@ func TestLoad(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Load() error = %v", err)
 			}
+			tt.want.S3Region = defaults.S3Region
 			if got != tt.want {
 				t.Errorf("Load() = %+v, want %+v", got, tt.want)
 			}
@@ -135,4 +136,23 @@ func TestLoadRequired(t *testing.T) {
 			t.Errorf("error = %v", err)
 		}
 	})
+}
+
+func TestLoadURLs(t *testing.T) {
+	t.Parallel()
+	cfg, err := Load(env(map[string]string{directusURL: "https://directus.example.com/", publicMediaURL: "https://media.example.com/blog/"}))
+	if err != nil || cfg.DirectusURL != "https://directus.example.com" || cfg.PublicMediaURL != "https://media.example.com/blog" {
+		t.Errorf("Load() = %+v, %v", cfg, err)
+	}
+	for _, tt := range []struct{ name, value string }{
+		{directusURL, "directus.example.com"},
+		{directusURL, "https://user:hunter2@directus.example.com"}, // trufflehog:ignore
+		{publicMediaURL, "https://media.example.com/?a=b"},
+		{s3Endpoint, "http://localhost:9000/blog-media"},
+	} {
+		_, err := Load(env(map[string]string{tt.name: tt.value}))
+		if err == nil || !strings.Contains(err.Error(), tt.name) || strings.Contains(err.Error(), "hunter2") {
+			t.Errorf("Load(%s=%q) error = %v", tt.name, tt.value, err)
+		}
+	}
 }
