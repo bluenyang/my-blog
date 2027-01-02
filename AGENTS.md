@@ -179,6 +179,7 @@ pnpm --filter ./apps/web dev                                                    
 ```bash
 pnpm lint && pnpm fmt:check                                    # JS/TS/JSON/MD/YAML
 (cd apps/server && golangci-lint fmt --diff && golangci-lint run && go test ./...)
+export BLOGD_TEST_DATABASE_URL='postgres://blogd:blogd@127.0.0.1:55432/blogd?sslmode=disable' # 없으면 DB 테스트를 건너뛴다. trufflehog:ignore
 (cd apps/server && go test -tags=integration ./...)            # compose.dev의 postgres가 떠 있어야 한다
 pnpm --filter ./apps/web check && pnpm --filter ./apps/web build
 bash test/script/run.sh                                         # script/ 테스트
